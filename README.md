@@ -109,6 +109,10 @@ Then open http://localhost:8000/docs to try it.
 
 To run it in Docker instead, see [docker/README.md](docker/README.md).
 
+### Deploying on Render
+
+`render.yaml` describes the service. In Render, choose **New > Blueprint**, pick this repository and enter `HF_TOKEN` when asked (a read-only Hugging Face token). The API then reads the data saved by the daily run and checks for newer data once an hour.
+
 ## Tests
 
 ```bash

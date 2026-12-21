@@ -1,4 +1,5 @@
 # Only what the API needs, so the Docker image stays small
-duckdb>=1.1
+duckdb==2.0.1          # same version that writes the database
 fastapi>=0.115
+huggingface_hub>=0.30  # fetches the data when deployed
 uvicorn[standard]>=0.30

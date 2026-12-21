@@ -8,7 +8,9 @@ from typing import Literal
 
 import duckdb
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import RedirectResponse
 
+from api import cloud
 from common import COMMODITY, DB_PATH, HORIZON
 
 STALE_AFTER_DAYS = 5   # covers a long weekend with a holiday
@@ -18,7 +20,12 @@ app = FastAPI(title="Commodity Forecaster API")
 
 def query(sql, params=()):
     """Run one read-only query and return the rows as dictionaries."""
-    path = os.getenv("COMMODITY_DB", DB_PATH)
+    if cloud.configured():
+        path = cloud.db_path()
+        if path is None:
+            raise HTTPException(503, "could not fetch the data, try again shortly")
+    else:
+        path = os.getenv("COMMODITY_DB", DB_PATH)
     try:
         con = duckdb.connect(path, read_only=True)
     except duckdb.Error:
@@ -32,6 +39,11 @@ def query(sql, params=()):
         raise HTTPException(503, "database has no data yet")
     finally:
         con.close()
+
+
+@app.get("/", include_in_schema=False)
+def home():
+    return RedirectResponse("/docs")
 
 
 @app.get("/health")
