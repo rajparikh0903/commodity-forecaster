@@ -1,0 +1,68 @@
+"""Send a message when today's checks raised an alarm.
+
+In GitHub Actions this opens an issue, and GitHub emails you about it.
+Anywhere else it only prints the message.
+"""
+import json
+import os
+import sys
+import urllib.request
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # project folder
+
+import duckdb
+
+from common import DB_PATH
+
+LABEL = "alarm"
+
+
+def latest_today(con, table, columns):
+    return con.execute(
+        f"SELECT {columns} FROM {table} WHERE checked_on = current_date "
+        "ORDER BY rowid DESC LIMIT 1").fetchone()
+
+
+def build_message():
+    """Return the text to send, or None when there is nothing to report."""
+    con = duckdb.connect(DB_PATH, read_only=True)
+    error = latest_today(con, "monitor_log", "error_alarm, lgbm_mape, naive_mape")
+    drift = latest_today(con, "drift_log", "drift_alarm, drift_share")
+    con.close()
+    lines = []
+    if error and error[0]:
+        lines.append(f"Error alarm: LightGBM {error[1]:.2f}%, naive {error[2]:.2f}%.")
+    if drift and drift[0]:
+        lines.append(f"Drift alarm: {drift[1]:.0%} of features drifted.")
+    return "\n".join(lines) or None
+
+
+def github(path, data=None):
+    repo = os.environ["GITHUB_REPOSITORY"]
+    request = urllib.request.Request(
+        f"https://api.github.com/repos/{repo}/{path}",
+        data=None if data is None else json.dumps(data).encode(),
+        headers={"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}",
+                 "Accept": "application/vnd.github+json"})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        return json.load(response)
+
+
+def main():
+    message = build_message()
+    if message is None:
+        print("no alarms, nothing to send")
+        return
+    print(message)
+    if os.getenv("GITHUB_ACTIONS") != "true" or not os.getenv("GITHUB_TOKEN"):
+        return
+    # one open issue is enough; do not open a new one every day
+    if github(f"issues?labels={LABEL}&state=open"):
+        print("an alarm issue is already open")
+        return
+    github("issues", {"title": "Model alarm", "body": message, "labels": [LABEL]})
+    print("opened a GitHub issue")
+
+
+if __name__ == "__main__":
+    main()

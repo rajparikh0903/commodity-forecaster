@@ -1,6 +1,11 @@
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # project folder
+
+from common import DB_PATH
 import duckdb
 
-con = duckdb.connect("data/duckdb/commodities.duckdb")
+con = duckdb.connect(DB_PATH)
 con.execute("""
 CREATE TABLE IF NOT EXISTS prediction_log (
     made_on      DATE,     -- day the forecast was made

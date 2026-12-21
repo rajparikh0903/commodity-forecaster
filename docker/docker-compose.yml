@@ -1,0 +1,10 @@
+# From the project folder:  docker compose -f docker/docker-compose.yml up --build
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ../data/duckdb:/app/data/duckdb:ro

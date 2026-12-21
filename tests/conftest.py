@@ -1,0 +1,70 @@
+"""Each test works on a throwaway copy of the project with made-up prices.
+
+No internet, no API key and no real database are needed.
+"""
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+CODE = ["configs", "ingestion", "features", "training", "predictions",
+        "monitoring", "registry", "scripts"]
+
+
+class Project:
+    def __init__(self, path):
+        self.path = path
+        self.db = str(path / "data" / "duckdb" / "commodities.duckdb")
+
+    def run(self, script, *args, check=True):
+        """Run a script the same way you would type it in the terminal."""
+        result = subprocess.run(
+            [sys.executable, script, *args], cwd=self.path,
+            capture_output=True, text=True, encoding="utf-8",
+            env={**os.environ, "PYTHONUTF8": "1",
+                 "GITHUB_ACTIONS": ""})   # tests must never open real issues
+        if check:
+            assert result.returncode == 0, result.stderr
+        return result
+
+
+def make_raw_data(folder):
+    """Random but repeatable prices, shaped like the downloaded files."""
+    rng = np.random.default_rng(0)
+    days = pd.bdate_range("2018-01-01", "2025-12-31")
+    n = len(days)
+    walk = lambda start, step: start + rng.normal(0, step, n).cumsum()
+    gold = 1500 * np.exp(rng.normal(0, 0.008, n).cumsum())
+    pd.DataFrame({"Close": gold}, index=days).to_csv(folder / "gold.csv")
+    pd.DataFrame({"Close": 80 + rng.normal(0, 0.3, n)}, index=days).to_csv(folder / "usdinr.csv")
+    pd.DataFrame({"us_10y_yield": walk(3, 0.02), "real_yield_10y": walk(1, 0.02),
+                  "dollar_index": walk(110, 0.2), "inflation_expect": walk(2, 0.01),
+                  "cpi": walk(250, 0.1)}, index=days).to_csv(folder / "fred.csv")
+
+
+def make_code(path):
+    """The project's code without any data."""
+    for name in CODE:
+        shutil.copytree(ROOT / name, path / name,
+                        ignore=shutil.ignore_patterns("__pycache__", "reports"))
+    shutil.copy(ROOT / "common.py", path)
+    return Project(path)
+
+
+def make_project(path):
+    project = make_code(path)
+    for folder in ["data/raw", "data/duckdb", "monitoring/reports", "models"]:
+        (path / folder).mkdir(parents=True, exist_ok=True)
+    make_raw_data(path / "data" / "raw")
+    return project
+
+
+@pytest.fixture
+def project(tmp_path):
+    return make_project(tmp_path)

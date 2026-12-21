@@ -42,3 +42,6 @@ frontend/dist/
 Thumbs.db
 .vscode/
 .idea/
+
+# Packed data from scripts/state.py
+state.zip

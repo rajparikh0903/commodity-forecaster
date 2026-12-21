@@ -1,12 +1,17 @@
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # project folder
+
+from common import DB_PATH, HORIZON
 import duckdb
 
-con = duckdb.connect("data/duckdb/commodities.duckdb")
-con.execute("""
+con = duckdb.connect(DB_PATH)
+con.execute(f"""
 UPDATE prediction_log AS p
 SET actual_price = f.actual,
     abs_error    = ABS(f.actual - p.pred_price)
 FROM (
-    SELECT date, LEAD(gold_close, 5) OVER (ORDER BY date) AS actual
+    SELECT date, LEAD(gold_close, {HORIZON}) OVER (ORDER BY date) AS actual
     FROM gold_daily
 ) AS f
 WHERE p.made_on = f.date

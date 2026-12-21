@@ -1,14 +1,17 @@
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # project folder
+
+from common import DB_PATH, FEATURES
 import duckdb
 from evidently import Report
 from evidently.presets import DataDriftPreset
 import yaml 
-FEATURES = ["ret_1d", "ret_5d", "ret_20d", "inr_chg", "dollar_chg", "yield_chg",
-            "real_yield_chg", "real_yield", "vol_20d", "ma_gap", "dollar_5d", "ry_5d"]
 with open("configs/settings.yaml") as f:
     MAX_SHARE = yaml.safe_load(f)["monitoring"]["drift_share_threshold"]
 
     
-con = duckdb.connect("data/duckdb/commodities.duckdb")
+con = duckdb.connect(DB_PATH)
 df = con.execute("SELECT * FROM gold_features ORDER BY date").df()
 
 current   = df.tail(30)[FEATURES]              # last ~6 weeks

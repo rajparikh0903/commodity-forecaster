@@ -1,5 +1,10 @@
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # project folder
+
+from common import DB_PATH, FEATURES, HORIZON, TARGET
 import duckdb 
-con = duckdb.connect("data/duckdb/commodities.duckdb", read_only=True)
+con = duckdb.connect(DB_PATH, read_only=True)
 df = con.execute("SELECT * FROM gold_daily ORDER BY date").df()
 
 con.close()
@@ -21,15 +26,13 @@ df["ry_5d"]      = df["real_yield_10y"].diff(5)
 
 
 df["target"] = df["ret_1d"].shift(-1)
-df["target_5d"] = df["gold_close"].pct_change(5).shift(-5)   # % move over next 5 days
-FEATURES = ["ret_1d", "ret_5d", "ret_20d", "inr_chg", "dollar_chg", "yield_chg",
-            "real_yield_chg", "real_yield", "vol_20d", "ma_gap", "dollar_5d", "ry_5d"]
+df[TARGET] = df["gold_close"].pct_change(HORIZON).shift(-HORIZON)   # % move over next HORIZON days
 
 df = df.dropna(subset=FEATURES)
 print(df[["date", "ret_1d", "real_yield_chg", "target"]].tail())
 print(df.shape)
 
-con = duckdb.connect("data/duckdb/commodities.duckdb")
+con = duckdb.connect(DB_PATH)
 con.execute("CREATE OR REPLACE TABLE gold_features AS SELECT * FROM df")
 con.close()
 print("saved gold_features")

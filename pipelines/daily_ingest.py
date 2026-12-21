@@ -22,5 +22,6 @@ def daily_ingest():
     build("monitoring/check_error.py")
     build("monitoring/check_drift.py")
     build("monitoring/retrain_if_needed.py")
+    build("monitoring/notify.py")            # message if there was an alarm
 if __name__ == "__main__":
     daily_ingest.serve(name="daily", cron="30 4 * * *")

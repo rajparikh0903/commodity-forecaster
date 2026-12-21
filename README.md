@@ -9,10 +9,10 @@ It currently forecasts the **gold** price 5 trading days ahead. Support for more
 2. **Forecast**: the current champion model (LightGBM) predicts the price 5 trading days ahead. The forecast is saved in a prediction log, next to a naive "price stays the same" forecast.
 3. **Score**: when the real price arrives, the error is computed automatically.
 4. **Monitor**: rolling error and data drift (Evidently) are checked on every run.
-5. **Retrain**: when error or drift crosses a threshold, a new challenger model is trained.
+5. **Retrain**: when error or drift crosses a threshold, a new challenger model is trained. When the flow runs in GitHub Actions with `GITHUB_TOKEN` set, an alarm also opens a GitHub issue.
 6. **Promote**: the challenger replaces the champion in the MLflow registry only if it beats both the champion and the naive forecast on days neither model trained on.
 
-Serving the forecasts through an API and a dashboard is planned (see the roadmap).
+A small API serves the forecasts. A dashboard is planned (see the roadmap).
 
 ## Folders, in simple words
 
@@ -30,10 +30,11 @@ Serving the forecasts through an API and a dashboard is planned (see the roadmap
 | `monitoring/` | Rolling error check, Evidently drift check and the rule that decides when to retrain. `reports/` stores the HTML drift report. |
 | `registry/` | A helper to set the champion version by hand. |
 | `pipelines/` | The Prefect flow that runs the whole daily loop. |
-| `api/` | Planned: FastAPI app. |
+| `api/` | FastAPI app that serves forecasts and history. |
 | `frontend/` | Planned: React + TypeScript dashboard. |
-| `docker/` | Planned: Dockerfiles and docker-compose. |
-| `tests/` | Planned: pytest tests. |
+| `docker/` | Dockerfile and docker-compose for the API. |
+| `tests/` | pytest tests, also run by GitHub Actions on each push. |
+| `common.py` | The commodity name, forecast horizon, feature list and file paths. |
 | `notebooks/`, `scripts/` | Space for experiments and helper scripts. |
 
 ## Setup
@@ -46,6 +47,13 @@ copy .env.example .env    # on macOS/Linux: cp .env.example .env
 ```
 
 Then put your free FRED API key in `.env` (get one at https://fred.stlouisfed.org/docs/api/api_key.html).
+
+**Windows only:** turn on UTF-8 before running the scripts. Without it, they can crash with `UnicodeEncodeError` when their output is saved to a file or piped.
+
+```powershell
+$env:PYTHONUTF8 = "1"    # current PowerShell window only
+setx PYTHONUTF8 1        # all new windows from now on
+```
 
 ## First run
 
@@ -85,6 +93,39 @@ To browse the MLflow runs and model versions:
 mlflow ui --backend-store-uri sqlite:///mlflow.db
 ```
 
+## API
+
+```bash
+uvicorn api.main:app
+```
+
+Then open http://localhost:8000/docs to try it.
+
+| Address | What it returns |
+|---|---|
+| `/health` | Date of the newest forecast, marked `stale` if older than 5 days. |
+| `/forecast` | The newest forecast from each model. |
+| `/history` | Past forecasts and their errors. Accepts `limit` and `model`. |
+
+To run it in Docker instead, see [docker/README.md](docker/README.md).
+
+## Tests
+
+```bash
+pytest
+```
+
+The tests use made-up prices in a temporary folder, so they need no internet or API key and do not touch your data.
+
+## Moving to another machine
+
+```bash
+python scripts/state.py pack state.zip      # on the old machine
+python scripts/state.py unpack state.zip    # on a fresh clone on the new one
+```
+
+This carries the data, the database and the models, and fixes the folder paths stored by MLflow.
+
 ## Roadmap
 
 - [x] Phase 1: gold ingestion into DuckDB
@@ -94,9 +135,9 @@ mlflow ui --backend-store-uri sqlite:///mlflow.db
 - [x] Phase 5: champion/challenger promotion in the MLflow registry
 
 ### Phase 6: API, engineering basics and deployment
-- [ ] Shared place for the feature list and commodity name
-- [ ] pytest tests and GitHub Actions
-- [ ] FastAPI endpoints for forecasts, history and health
+- [x] Shared place for the feature list and commodity name
+- [x] pytest tests and GitHub Actions
+- [x] FastAPI endpoints for forecasts, history and health
 - [ ] Docker, deployed live
 - [ ] Daily flow running in the cloud, with a message on failure or alarm
 

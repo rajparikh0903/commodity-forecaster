@@ -1,20 +1,21 @@
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # project folder
+
+from common import DB_PATH, FEATURES, MODEL_NAME, TARGET, TRACKING_URI
 import os
 import duckdb
 import joblib
 import lightgbm as lgb
 
 import mlflow, mlflow.lightgbm
-mlflow.set_tracking_uri("sqlite:///mlflow.db")
-mlflow.set_experiment("gold_5d")
+mlflow.set_tracking_uri(TRACKING_URI)
+mlflow.set_experiment(MODEL_NAME)
 
 # 1. Load features
-con = duckdb.connect("data/duckdb/commodities.duckdb", read_only=True)
+con = duckdb.connect(DB_PATH, read_only=True)
 df = con.execute("SELECT * FROM gold_features ORDER BY date").df()
 con.close()
-FEATURES = ["ret_1d", "ret_5d", "ret_20d", "inr_chg",
-            "dollar_chg", "yield_chg", "real_yield_chg",
-            "real_yield", "vol_20d", "ma_gap", "dollar_5d", "ry_5d"]
-TARGET = "target_5d"
 df = df.dropna(subset=[TARGET])
 
 def make_model():
@@ -63,7 +64,7 @@ print(f"Wins: {wins}/6")
 # 5. Final model: train on ALL rows (testing is done above), then save it
 final_model = make_model().fit(df[FEATURES], df[TARGET])
 os.makedirs("models", exist_ok=True)
-joblib.dump(final_model, "models/lgbm_gold_5d.pkl")
+joblib.dump(final_model, f"models/lgbm_{MODEL_NAME}.pkl")
 
 with mlflow.start_run(run_name="lgbm_v2"):
     mlflow.log_params(final_model.get_params())
@@ -71,6 +72,6 @@ with mlflow.start_run(run_name="lgbm_v2"):
     mlflow.log_metrics({"mae": lgbm_mae, "naive_mae": naive_mae,
                         "direction_acc": direction, "walk_forward_wins": wins})
     mlflow.lightgbm.log_model(final_model, name="model",
-                              registered_model_name="gold_5d")
+                              registered_model_name=MODEL_NAME)
 print(f"saved + logged model (trained on {len(df)} rows)")
 

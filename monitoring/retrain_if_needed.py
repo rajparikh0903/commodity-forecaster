@@ -1,9 +1,14 @@
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # project folder
+
+from common import DB_PATH
 import subprocess
 import sys
 
 import duckdb
 
-con = duckdb.connect("data/duckdb/commodities.duckdb", read_only=True)
+con = duckdb.connect(DB_PATH, read_only=True)
 
 
 def todays_alarm(table, column):

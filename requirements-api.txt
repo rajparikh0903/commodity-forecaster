@@ -1,0 +1,4 @@
+# Only what the API needs, so the Docker image stays small
+duckdb>=1.1
+fastapi>=0.115
+uvicorn[standard]>=0.30

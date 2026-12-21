@@ -1,0 +1,6 @@
+# send only what the image copies
+*
+!common.py
+!requirements-api.txt
+!api/
+**/__pycache__

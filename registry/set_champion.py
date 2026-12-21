@@ -1,9 +1,14 @@
-import sys, mlflow
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # project folder
+
+from common import MODEL_NAME, TRACKING_URI
+import mlflow
 from mlflow import MlflowClient
 
-mlflow.set_tracking_uri("sqlite:///mlflow.db")
+mlflow.set_tracking_uri(TRACKING_URI)
 client = MlflowClient()
 
 version = sys.argv[1]   # the version number you type after the script name
-client.set_registered_model_alias("gold_5d", "champion", version)
-print(f"champion -> gold_5d version {version}")
+client.set_registered_model_alias(MODEL_NAME, "champion", version)
+print(f"champion -> {MODEL_NAME} version {version}")

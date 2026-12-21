@@ -1,6 +1,11 @@
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # project folder
+
+from common import DB_PATH
 import duckdb
 
-con = duckdb.connect("data/duckdb/commodities.duckdb", read_only=True)
+con = duckdb.connect(DB_PATH, read_only=True)
 print(con.execute("""
 SELECT model,
        COUNT(abs_error)                                AS scored_days,

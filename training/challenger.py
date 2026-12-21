@@ -1,18 +1,21 @@
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # project folder
+
+from common import DB_PATH, FEATURES, HORIZON, MODEL_NAME, TARGET, TRACKING_URI
 import duckdb, mlflow, mlflow.lightgbm, lightgbm as lgb, yaml
 from mlflow import MlflowClient
 
-FEATURES = ["ret_1d", "ret_5d", "ret_20d", "inr_chg", "dollar_chg", "yield_chg",
-            "real_yield_chg", "real_yield", "vol_20d", "ma_gap", "dollar_5d", "ry_5d"]
-TARGET, NAME, GAP = "target_5d", "gold_5d", 5
+NAME, GAP = MODEL_NAME, HORIZON
 
 with open("configs/settings.yaml") as f:
     WINDOW = yaml.safe_load(f)["registry"]["compare_window_days"]
 
-mlflow.set_tracking_uri("sqlite:///mlflow.db")
+mlflow.set_tracking_uri(TRACKING_URI)
 mlflow.set_experiment(NAME)
 client = MlflowClient()
 
-con = duckdb.connect("data/duckdb/commodities.duckdb", read_only=True)
+con = duckdb.connect(DB_PATH, read_only=True)
 df = con.execute("SELECT * FROM gold_features ORDER BY date").df().dropna(subset=[TARGET])
 con.close()
 

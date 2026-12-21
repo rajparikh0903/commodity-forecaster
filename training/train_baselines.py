@@ -1,13 +1,17 @@
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # project folder
+
+from common import DB_PATH, HORIZON as H, MODEL_NAME, TRACKING_URI
 import duckdb, mlflow, numpy as np
 from statsmodels.tsa.arima.model import ARIMA
 
-H = 5                      # trading days ahead, same as LightGBM
 SPLIT = "2024-01-01"
 
-mlflow.set_tracking_uri("sqlite:///mlflow.db")
-mlflow.set_experiment("gold_5d")
+mlflow.set_tracking_uri(TRACKING_URI)
+mlflow.set_experiment(MODEL_NAME)
 
-con = duckdb.connect("data/duckdb/commodities.duckdb", read_only=True)
+con = duckdb.connect(DB_PATH, read_only=True)
 df = con.execute("SELECT date, gold_close FROM gold_daily ORDER BY date").df()
 con.close()
 

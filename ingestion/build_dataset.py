@@ -1,8 +1,13 @@
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # project folder
+
+from common import DB_PATH
 import duckdb
 import pandas as pd
 
 RAW = "data/raw"
-DB = "data/duckdb/commodities.duckdb"
+DB = DB_PATH
 
 
 def load_yf_close(path, name):
