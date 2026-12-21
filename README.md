@@ -95,6 +95,8 @@ mlflow ui --backend-store-uri sqlite:///mlflow.db
 
 ## API
 
+Live at https://commodity-forecaster-api.onrender.com (free plan: after a quiet spell, the first visit can take a minute or more).
+
 ```bash
 uvicorn api.main:app
 ```
@@ -142,7 +144,7 @@ This carries the data, the database and the models, and fixes the folder paths s
 - [x] Shared place for the feature list and commodity name
 - [x] pytest tests and GitHub Actions
 - [x] FastAPI endpoints for forecasts, history and health
-- [ ] Docker, deployed live
+- [x] Docker, deployed live
 - [ ] Daily flow running in the cloud, with a message on failure or alarm
 
 ### Phase 7: dashboard and documentation
