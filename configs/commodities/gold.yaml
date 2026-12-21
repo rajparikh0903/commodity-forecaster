@@ -1,0 +1,9 @@
+name: gold
+display_name: Gold
+ticker: "GC=F"          # COMDEX gold futures on Yahoo Finance
+currency: USD
+unit: troy ounce
+models:
+  - naive
+  - arima
+  - lightgbm

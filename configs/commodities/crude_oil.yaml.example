@@ -1,0 +1,7 @@
+# Rename to crude_oil.yaml and add "crude_oil" to active_commodities in configs/settings.yaml
+name: crude_oil
+display_name: Crude Oil (WTI)
+ticker: "CL=F"
+currency: USD
+unit: barrel
+models: [naive, arima, lightgbm]

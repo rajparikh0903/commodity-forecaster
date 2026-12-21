@@ -1,0 +1,16 @@
+# Global settings shared by every commodity.
+
+# Not read by the code yet (planned for phase 8)
+active_commodities:
+  - gold
+
+forecast:
+  horizon_days: 5              # not read by the code yet
+
+monitoring:
+  rolling_window_days: 20      # last 20 scored forecasts, about one month
+  retrain_threshold: 0.03      # retrain when rolling MAPE goes above 3%
+  drift_share_threshold: 0.5   # retrain when half or more of features drift (Evidently)
+
+registry:
+  compare_window_days: 40      # recent days used to compare champion and challenger

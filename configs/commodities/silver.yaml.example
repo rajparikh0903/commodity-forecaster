@@ -1,0 +1,7 @@
+# Rename to silver.yaml and add "silver" to active_commodities in configs/settings.yaml
+name: silver
+display_name: Silver
+ticker: "SI=F"
+currency: USD
+unit: troy ounce
+models: [naive, arima, lightgbm]
