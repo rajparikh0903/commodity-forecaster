@@ -1,0 +1,40 @@
+name: daily run
+
+on:
+  schedule:
+    - cron: "30 4 * * *"    # 04:30 UTC, 10:00 in India
+  workflow_dispatch:         # "Run workflow" button for a manual run
+
+permissions:
+  contents: read
+  issues: write              # for the alarm message
+
+concurrency:
+  group: daily-run           # never two runs writing the data at once
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HF_DATASET: rajparikh/commodity-data
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Load the saved data
+        run: python scripts/sync.py download
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      - name: Run the daily flow
+        run: python -c "from pipelines.daily_ingest import daily_ingest; daily_ingest()"
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Save the data      # skipped if the run failed, so the old copy stays
+        run: python scripts/sync.py upload
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
