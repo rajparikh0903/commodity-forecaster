@@ -2,7 +2,7 @@ name: daily run
 
 on:
   schedule:
-    - cron: "30 4 * * *"    # 04:30 UTC, 10:00 in India
+    - cron: "17 6 * * *"    # 06:17 UTC, 11:47 in India; after midnight in New York all year
   workflow_dispatch:         # "Run workflow" button for a manual run
 
 permissions:
