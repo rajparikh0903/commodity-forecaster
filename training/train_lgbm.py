@@ -3,6 +3,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # project folder
 
 from common import DB_PATH, FEATURES, MODEL_NAME, TARGET, TRACKING_URI
+from training.splits import train_before
 import os
 import duckdb
 import joblib
@@ -28,7 +29,7 @@ def mae(te, pred_ret):
     return (true - pred).abs().mean()
 
 # 2. One split: train before 2024, test 2024 onward
-train = df[df["date"] < "2024-01-01"]
+train = train_before(df, "2024-01-01")
 test  = df[df["date"] >= "2024-01-01"].copy()
 
 model = make_model().fit(train[FEATURES], train[TARGET])
@@ -53,7 +54,7 @@ for name, imp in sorted(zip(FEATURES, model.feature_importances_), key=lambda x:
 print("\nWalk-forward by year:")
 wins = 0
 for year in range(2020, 2026):
-    tr = df[df["date"] < f"{year}-01-01"]
+    tr = train_before(df, f"{year}-01-01")
     te = df[(df["date"] >= f"{year}-01-01") & (df["date"] < f"{year+1}-01-01")]
     m = make_model().fit(tr[FEATURES], tr[TARGET])
     l, n = mae(te, m.predict(te[FEATURES])), mae(te, 0)

@@ -5,6 +5,8 @@ import pandas as pd
 import pytest
 from conftest import make_code
 
+from training.splits import train_before
+
 
 def prepare(project):
     project.run("ingestion/build_dataset.py")
@@ -37,6 +39,16 @@ def test_target_is_the_move_over_the_next_5_days(project):
     expected = df["gold_close"].iloc[105] / df["gold_close"].iloc[100] - 1
     assert df["target_5d"].iloc[100] == pytest.approx(expected)
     assert df["target_5d"].tail(5).isna().all()   # the future is not known yet
+
+
+def test_training_rows_end_before_the_test_period_is_visible():
+    days = pd.bdate_range("2023-12-01", "2024-01-31")
+    df = pd.DataFrame({"date": days})
+    df["target_date"] = df["date"].shift(-5)
+
+    train = train_before(df, "2024-01-01")
+
+    assert train["target_date"].max() == pd.Timestamp("2023-12-29")   # last trading day of 2023
 
 
 def test_old_forecast_is_scored_with_the_price_5_days_later(project):
