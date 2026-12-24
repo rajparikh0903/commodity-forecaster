@@ -30,18 +30,32 @@ mlartifacts/
 *.bak
 *.tmp
 
-# Personal notes
-docs/
+# Personal notes (only the docs folder at the top)
+/docs/
 
-# Frontend
-frontend/node_modules/
+# Node packages, in any folder
+node_modules/
+
+# Frontend build and test output
 frontend/dist/
+frontend/coverage/
+frontend/test-results/
+frontend/playwright-report/
+*.tsbuildinfo
+
+# Local tool files
+.claude/
+.hallmark/
 
 # OS / editor
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
+
+# Logs
+logs/
+*.log
 
 # Packed data from scripts/state.py
 state.zip
