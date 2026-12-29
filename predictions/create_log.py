@@ -9,7 +9,7 @@ con = duckdb.connect(DB_PATH)
 con.execute("""
 CREATE TABLE IF NOT EXISTS prediction_log (
     made_on      DATE,     -- day the forecast was made
-    model        VARCHAR,  -- 'naive' or 'lgbm'
+    model        VARCHAR,  -- 'naive', 'lgbm' or 'ensemble'
     horizon      INTEGER,  -- 5 (trading days ahead)
     base_price   DOUBLE,   -- gold price on made_on
     pred_price   DOUBLE,   -- the guess
@@ -18,6 +18,22 @@ CREATE TABLE IF NOT EXISTS prediction_log (
     PRIMARY KEY (made_on, model)
 )
 """)
+con.execute("""
+CREATE TABLE IF NOT EXISTS forecast_range (
+    made_on      DATE,     -- day the forecast was made
+    model        VARCHAR,  -- 'ensemble'
+    source       VARCHAR,  -- 'live', or 'backtest' for days filled in by train_ensemble.py
+    base_price   DOUBLE,   -- gold price on made_on
+    pred_price   DOUBLE,   -- the guess, middle of the range
+    pred_vol     DOUBLE,   -- how jumpy the next days should be
+    level        DOUBLE,   -- 0.8 = the price should land inside 80% of the time
+    low          DOUBLE,   -- the range; empty for 'backtest'
+    high         DOUBLE,
+    actual_price DOUBLE,   -- filled in later
+    inside       BOOLEAN,  -- filled in later
+    PRIMARY KEY (made_on, model)
+)
+""")
 con.close()
-print("prediction_log ready")
+print("prediction_log and forecast_range ready")
 

@@ -14,3 +14,9 @@ monitoring:
 
 registry:
   compare_window_days: 40      # recent days used to compare champion and challenger
+
+ensemble:                      # runs next to LightGBM, which stays the main forecast
+  retrain_after_days: 30
+  range_level: 0.8             # the real price should land inside 80% of the time
+  calibration_days: 250        # recent scored days that set the width of the range
+  takeover_days: 120           # scored days to wait before it may replace LightGBM

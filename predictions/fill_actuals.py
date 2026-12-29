@@ -18,5 +18,17 @@ WHERE p.made_on = f.date
   AND p.actual_price IS NULL
   AND f.actual IS NOT NULL
 """)
+con.execute(f"""
+UPDATE forecast_range AS r
+SET actual_price = f.actual,
+    inside       = f.actual BETWEEN r.low AND r.high    -- stays empty without a range
+FROM (
+    SELECT date, LEAD(gold_close, {HORIZON}) OVER (ORDER BY date) AS actual
+    FROM gold_daily
+) AS f
+WHERE r.made_on = f.date
+  AND r.actual_price IS NULL
+  AND f.actual IS NOT NULL
+""")
 print(con.execute("SELECT * FROM prediction_log ORDER BY made_on, model").df())
 con.close()

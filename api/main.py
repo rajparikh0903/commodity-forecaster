@@ -41,6 +41,18 @@ def query(sql, params=()):
         con.close()
 
 
+def newest_range(made_on):
+    """The price range saved with this day's forecast, or None if there is none."""
+    # an older database does not have the table until its next daily run
+    if not query("SELECT 1 FROM duckdb_tables() WHERE table_name = 'forecast_range'"):
+        return None
+    rows = query("""
+        SELECT model, level, low, high FROM forecast_range
+        WHERE made_on = ? AND low IS NOT NULL
+    """, [made_on])
+    return rows[0] if rows else None
+
+
 @app.get("/", include_in_schema=False)
 def home():
     return RedirectResponse("/docs")
@@ -58,7 +70,7 @@ def health():
 
 @app.get("/forecast")
 def forecast():
-    """The newest forecast, from each model."""
+    """The newest forecast, from each model. LightGBM is the main one."""
     rows = query("""
         SELECT made_on, model, base_price, pred_price
         FROM prediction_log
@@ -72,12 +84,13 @@ def forecast():
         "horizon_trading_days": HORIZON,
         "base_price": rows[0]["base_price"],
         "predictions": {r["model"]: r["pred_price"] for r in rows},
+        "range": newest_range(rows[0]["made_on"]),
     }
 
 
 @app.get("/history")
 def history(limit: int = Query(60, ge=1, le=1000),
-            model: Literal["naive", "lgbm"] | None = None):
+            model: Literal["naive", "lgbm", "ensemble"] | None = None):
     """Past forecasts, newest first. actual_price stays empty until it is known."""
     where, params = ("WHERE model = ?", [model]) if model else ("", [])
     return query(f"""

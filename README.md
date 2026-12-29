@@ -7,6 +7,7 @@ It currently forecasts the **gold** price 5 trading days ahead. Support for more
 
 1. **Ingest**: a Prefect flow pulls daily gold and USD/INR prices (yfinance) and macro data (FRED) into DuckDB.
 2. **Forecast**: the current champion model (LightGBM) predicts the price 5 trading days ahead. The forecast is saved in a prediction log, next to a naive "price stays the same" forecast.
+   An ensemble (Extra Trees, kNN and half the average move) runs beside it on trial, with a price range that should hold 80% of the time.
 3. **Score**: when the real price arrives, the error is computed automatically.
 4. **Monitor**: rolling error and data drift (Evidently) are checked on every run.
 5. **Retrain**: when error or drift crosses a threshold, a new challenger model is trained. When the flow runs in GitHub Actions with `GITHUB_TOKEN` set, an alarm also opens a GitHub issue.
@@ -18,14 +19,14 @@ A small API serves the forecasts. A dashboard is planned (see the roadmap).
 
 | Folder | What goes here |
 |---|---|
-| `configs/` | `settings.yaml` holds the monitoring thresholds and the champion/challenger window. `commodities/` describes each commodity (not read by the code yet). |
+| `configs/` | `settings.yaml` holds the monitoring thresholds, the champion/challenger window and the ensemble and range settings. `commodities/` describes each commodity (not read by the code yet). |
 | `data/raw/` | Data as downloaded. |
 | `data/processed/` | Reserved for cleaned data files. |
 | `data/duckdb/` | The DuckDB database file (prices, features, prediction log). |
 | `ingestion/` | Code that downloads data and builds the daily table. |
 | `features/` | Code that turns prices and macro data into model inputs (returns, volatility, moving-average gap, yields). |
 | `models/` | Saved model files. |
-| `training/` | Trains the models, scores the baselines (naive, ARIMA) and runs the champion/challenger comparison. Runs are logged to MLflow. |
+| `training/` | Trains the models (LightGBM, the ensemble and the volatility model that sets the price range), scores the baselines (naive, ARIMA) and runs the champion/challenger comparison. Runs are logged to MLflow. |
 | `predictions/` | Makes daily forecasts, writes them to the prediction log and fills in the error once actual prices arrive. |
 | `monitoring/` | Rolling error check, Evidently drift check and the rule that decides when to retrain. `reports/` stores the HTML drift report. |
 | `registry/` | A helper to set the champion version by hand. |
@@ -69,6 +70,7 @@ python predictions/create_log.py
 python training/train_lgbm.py        # registers version 1
 python registry/set_champion.py 1
 python training/challenger.py        # replaces it with a version that can be tested fairly
+python training/train_ensemble.py    # ensemble and price range
 ```
 
 These steps are for a new copy only.
@@ -86,6 +88,14 @@ Or keep it scheduled (04:30 UTC, for as long as the process is running):
 ```bash
 python pipelines/daily_ingest.py
 ```
+
+To compare the ensemble with LightGBM, and see how often the range held:
+
+```bash
+python predictions/scoreboard.py
+```
+
+LightGBM stays the main forecast until the ensemble has the lower error over 120 scored days. Shorter tests are mostly luck: in past data the ensemble won only 67% of 40-day windows, but 84% of 120-day windows.
 
 To browse the MLflow runs and model versions:
 
@@ -106,7 +116,7 @@ Then open http://localhost:8000/docs to try it.
 | Address | What it returns |
 |---|---|
 | `/health` | Date of the newest forecast, marked `stale` if older than 5 days. |
-| `/forecast` | The newest forecast from each model. |
+| `/forecast` | The newest forecast from each model, and the ensemble's price range. |
 | `/history` | Past forecasts and their errors. Accepts `limit` and `model`. |
 
 To run it in Docker instead, see [docker/README.md](docker/README.md).
@@ -157,8 +167,9 @@ This carries the data, the database and the models, and fixes the folder paths s
 - [ ] Add crude oil
 
 ### Phase 9: stronger ML
-- [ ] Prediction ranges, and a check of how often the real price falls inside
-- [ ] Compare LightGBM with one more model, tested year by year
+- [x] Prediction ranges, and a check of how often the real price falls inside
+- [x] Compare LightGBM with other models, tested year by year
+- [ ] Decide after 120 scored days whether the ensemble replaces LightGBM
 - [ ] Drift checks without price-level features
 
 ### Phase 10: GenAI layer

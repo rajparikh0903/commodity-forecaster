@@ -2,8 +2,9 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # project folder
 
-from common import DB_PATH, FEATURES, HORIZON, TARGET
+from common import DB_PATH, FEATURES, HORIZON, TARGET, VOL_TARGET
 import duckdb 
+import numpy as np
 con = duckdb.connect(DB_PATH, read_only=True)
 df = con.execute("SELECT * FROM gold_daily ORDER BY date").df()
 
@@ -27,6 +28,22 @@ df["ry_5d"]      = df["real_yield_10y"].diff(5)
 
 df["target"] = df["ret_1d"].shift(-1)
 df[TARGET] = df["gold_close"].pct_change(HORIZON).shift(-HORIZON)   # % move over next HORIZON days
+
+# clues and answer for the volatility model, which sets the width of the price range
+move = np.log(df["gold_close"]).diff()
+
+
+def log_vol(days):
+    """Log of the typical daily move over the last `days` days."""
+    return np.log(np.sqrt((move ** 2).rolling(days).mean()) + 1e-4)
+
+
+df["log_vol_1d"]     = np.log(move.abs() + 1e-3)
+df["log_vol_5d"]     = log_vol(5)
+df["log_vol_20d"]    = log_vol(20)
+df["log_vol_60d"]    = log_vol(60)
+df["dollar_5d_size"] = df["dollar_5d"].abs()
+df[VOL_TARGET] = log_vol(HORIZON).shift(-HORIZON)    # over the next HORIZON days
 
 df = df.dropna(subset=FEATURES)
 print(df[["date", "ret_1d", "real_yield_chg", "target"]].tail())

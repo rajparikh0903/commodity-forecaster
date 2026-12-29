@@ -17,7 +17,9 @@ def daily_ingest():
     run("ingestion/fetch_fred.py")
     build("ingestion/build_dataset.py")   # no retries
     build("features/build_features.py")      # today's clues
-    build("predictions/make_forecast.py")    # save today's 2 forecasts
+    build("predictions/create_log.py")       # adds tables that do not exist yet
+    build("training/train_ensemble.py")      # only when missing or out of date
+    build("predictions/make_forecast.py")    # save today's 3 forecasts and the range
     build("predictions/fill_actuals.py")     # score forecasts from 5 days ago
     build("monitoring/check_error.py")
     build("monitoring/check_drift.py")
