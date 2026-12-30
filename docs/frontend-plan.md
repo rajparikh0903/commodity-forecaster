@@ -1,11 +1,13 @@
 # Frontend plan
 
-**Status:** waiting for approval. No React code has been written and nothing is installed.
+**Status:** approved on 30 December 2026. No React code has been written yet. Testing plan (section 11) and free-only rule (section 12) added the same day.
 **Date:** 30 December 2026
 **Design reference:** [forecasts-page.html](../frontend/forecasts-page.html), approved on 30 December 2026.
 **Replaces:** [react-migration-plan.md](react-migration-plan.md), which was written for the older v6 page.
 
 The goal is a three-screen dashboard that shows what the models predict, whether they are any good, and whether the system thinks they need retraining.
+
+> **Strict rule: this project must be 100% free.** No paid features, services, APIs, models, tools or integrations, even when the paid option is better. No subscriptions, pay-as-you-go or hidden costs. Section 12 has the details, and it overrides everything else in this plan.
 
 ## 1. Screens
 
@@ -79,7 +81,7 @@ Only four packages reach the visitor's browser: `react`, `react-dom`, `react-rou
 
 ```
 frontend/
-├── forecasts-page.html      the approved design, local only
+├── forecasts-page.html      the approved design, on the `frontend` branch
 ├── index.html
 ├── package.json, tsconfig.json, vite.config.ts, eslint.config.js, playwright.config.ts
 ├── src/
@@ -150,7 +152,7 @@ Work stops for your review after steps 2, 4 and 5. You make every commit and pus
 
 | Step | What gets done | Finished when |
 |---|---|---|
-| 1. Setup | Back up the approved page outside the project. Create the project, tests and code checks. | The empty app builds and every check passes |
+| 1. Setup | Create the project, tests and code checks. | The empty app builds and every check passes |
 | 2. Forecasts in React | Move the logic, then the styles, then the screen | Text, numbers and layout match the approved page at 320, 375, 768, 1024, 1440 and 1920px. **You review it.** |
 | 3. API | The two changes in section 6 | New and existing Python tests pass |
 | 4. Track record | The screen in section 1 | Its figures match a separate Python calculation. **You review it.** |
@@ -161,13 +163,11 @@ Work stops for your review after steps 2, 4 and 5. You make every commit and pus
 
 ### Checks after every step
 
-- Code checks, type checks, unit tests and the build
-- Browser tests for selection, filters, keyboard, Back button and API failures
-- No sideways scrolling, text contrast of at least 4.5:1, a visible focus ring, and no movement when reduced motion is on
+Every step ends with the test loop in section 11. A step is not finished while any test fails.
 
 ### Release details
 
-- Render serves the built files for free. It needs one rule that sends every address to `index.html`, or links such as `/monitoring` fail when opened directly.
+- Render serves the built files for free, as long as the limits and the no-card rule in section 12 are respected. It needs one rule that sends every address to `index.html`, or links such as `/monitoring` fail when opened directly.
 - Render must also redeploy the API, which is needed for the 80% range anyway.
 - Until step 6 nothing in `frontend/` needs to be pushed.
 
@@ -186,7 +186,7 @@ Work stops for your review after steps 2, 4 and 5. You make every commit and pus
 | Monitoring files are being changed right now (uncommitted retraining work) | The frontend work does not touch `monitoring/`, `configs/`, `common.py`, `predictions/` or `training/` |
 | Good recent results look like proof | Long-run tests and the interval sit on the same screen, and backtests are always labelled |
 | The free API is slow to wake up | The saved copy shows immediately |
-| The approved page exists only on this PC | Back it up in step 1 |
+| Bugs in the approved page get copied into React | Section 11 lists the one already found, and tests the logic with bad data before it is moved |
 
 ## 10. Decisions for you
 
@@ -194,6 +194,192 @@ Work stops for your review after steps 2, 4 and 5. You make every commit and pus
 |---|---|---|
 | 1 | Is the content of Track record and Monitoring right? | Yes, as in section 1 |
 | 2 | Add `/monitoring` to the API? | **Yes.** Without it, Monitoring would only have typed-in numbers that go out of date. |
-| 3 | Add the local HTML pages to `.gitignore`? | **Yes.** Otherwise `git add frontend/` would include them by accident. |
+| 3 | Add the older v5 and v6 pages to `.gitignore`? | **Yes.** Otherwise `git add frontend/` would include them by accident. |
 | 4 | Load fonts from Fontshare and Google, as now? | **Yes.** It is what the approved page does. |
-| 5 | Host on Render as a static site? | **Yes.** It is free and next to the API. |
+| 5 | Host on Render as a static site? | **Yes, with no payment card on the Render account.** Otherwise use GitHub Pages (section 12). |
+
+## 11. Testing plan
+
+Every feature is tested twice: when things go right, and when they go wrong. When a test fails, the cause is found and fixed, and the tests run again until they all pass.
+
+### How it is tested
+
+| Level | Tool | What it covers |
+|---|---|---|
+| Logic | Vitest | Dates, statistics, sentences, reading API data |
+| Components | Vitest and Testing Library | Each shared part in every state |
+| Screens | Playwright in Chrome | Whole screens with a pretend API, as a visitor uses them |
+| Accessibility | axe and Playwright | Contrast, labels, keyboard, reduced motion |
+| API | pytest | `/monitoring` and the permission for the dashboard |
+| Real API | Playwright, run by hand | One check against the live API, kept apart because it can be asleep |
+
+- The clock is fixed at 30 December 2026 in every test except the real API check. Otherwise "Due today" would break the tests tomorrow.
+- The pretend API can answer correctly, slowly, wrongly or not at all. No normal test depends on the internet.
+- Made-up monitoring data lives only in test files and is labelled as test data.
+
+### Logic
+
+| ID | Works when things go right | Handles it when things go wrong |
+|---|---|---|
+| L1 Reading forecasts | Rows become one record per day, oldest first | Not a list: refused with a clear reason. Empty list: refused. |
+| L2 Bad rows | Good rows beside a bad one are kept | Missing, zero, negative or text prices, an empty row, or no LightGBM forecast: only that row or day is left out |
+| L3 Bad dates | Real dates are accepted | Impossible dates (`2026-02-31`, `9999-99-99`) and forecasts made in the future are left out, and the page never freezes |
+| L4 Repeated rows | | The same day sent twice counts once |
+| L5 Trading calendar | 29 Dec 2026 plus 5 sessions is 6 Jan 2027 | Weekends, 25 Dec 2026, 1 Jan 2027 and Good Friday 2027 are skipped. 31 Dec 2026 is not. |
+| L6 Result status | "Due today", "Due in 1 session", "Due in 2 sessions" | "Result due soon" and "Result overdue" when a result is late |
+| L7 Average miss | LightGBM $86.96, no change $101.75, closer in 50 of 78 | No settled forecasts: no average, and never `NaN` |
+| L8 Monthly results | Sep 99.05 and 83.04, Oct 62.05 and 69.22, Nov 138.43 and 176.31, Dec 37.93 and 76.24 | A month with no results is left out |
+| L9 Advantage | $14.79, interval -$15.7 to $45.3, "could be luck" | Fewer than 30 results: no interval, and the page says there are too few |
+| L10 Direction | 55 of 78, beside 57 for always "down" | A price that did not move is left out of the count |
+| L11 Rolling error | Last 20 results: 1.30% and 2.41% | Fewer than 20 results: no line, with a reason |
+| L12 Sentences | Rise, fall, too high, too low | Exactly right, a tie, no expected change, one session instead of "1 sessions" |
+| L13 Settings | Same values as `common.py` and `settings.yaml` | The test fails if either file changes |
+
+### Loading data
+
+| ID | The API does this | The visitor sees this |
+|---|---|---|
+| D1 | Answers correctly | "Live", with the newest date |
+| D2 | Is slow | The saved copy straight away, with "Checking for live data" |
+| D3 | Never answers | The saved copy after 90 seconds, a reason and Try again |
+| D4 | Returns error 500 or 503 | The saved copy, a reason and Try again |
+| D5 | Is offline or refuses the page | The same |
+| D6 | Returns broken or non-JSON text | The same |
+| D7 | Returns older or fewer forecasts than the saved copy | The saved copy stays |
+| D8 | Fails, then works after Try again | Changes to "Live" with no reload |
+| D9 | Gives forecasts, but `/forecast` fails or has no range | Live forecasts, without the 80% range |
+| D10 | Gives a range with low above high, or for another day | Live forecasts, without the 80% range |
+| D11 | Is several sessions behind | How many sessions behind |
+| D12 | Answers while a forecast is open | The same forecast stays open |
+
+### Screens
+
+| ID | Works when things go right | Handles it when things go wrong |
+|---|---|---|
+| S1 Forecasts | Text and numbers match the approved page for all 83 forecasts | |
+| S2 Choosing a forecast | Click, arrow keys, Home, End, Earlier, Later, Newest | Earlier is off on the first forecast; Later and Newest are off on the last |
+| S3 Filters | All 83, Open 5, Settled 78 | Nothing matches: a message and a button back to all |
+| S4 Chart | Pointing shows the day, clicking opens the forecast | A day with no forecast due does nothing |
+| S5 Links | A shared link opens the same view; Back and Forward work | Unknown date, filter or period: a sensible default. Unknown page: a "not found" message with a way back. |
+| S6 Track record | Figures match L7 to L11; All, Live and Backtests work | Live has 2 results: says there are too few to judge. Ensemble has none: "0 of 120". |
+| S7 Monitoring | Daily list, both limits, rolling error, last retrain | See M1 to M7 |
+| S8 Moving between screens | Each screen loads and its link is marked | Leaving during loading causes no error |
+| S9 Unexpected crash | | A message and a reload button, never a blank page |
+
+### Monitoring
+
+| ID | Situation | Expected result |
+|---|---|---|
+| M1 | No alarm, error alarm, drift alarm, both | The right label and heading for each |
+| M2 | Exactly on a limit | Same rule as the pipeline: drift at 50% **is** an alarm, error at 3% is **not** |
+| M3 | Error under 3% but worse than no change | Error alarm, with that reason |
+| M4 | Several checks on one day | Only the last one is shown |
+| M5 | A check with no error value | "Nothing scored yet", never `NaN` or 0% |
+| M6 | A missing table, or no checks at all | That part shows its empty message; the rest works |
+| M7 | The API has no `/monitoring` yet (404), or fails | A clear message and Try again. Other screens still work. |
+
+### API
+
+| ID | Works when things go right | Handles it when things go wrong |
+|---|---|---|
+| A1 `/monitoring` | Newest check per day, last retrain, range results | Each missing table gives empty or null. No database gives 503. |
+| A2 Permission | The dashboard's address is allowed | Another address is not. With no setting, no address is allowed. Writing is never allowed. |
+| A3 Existing addresses | All current tests still pass | |
+
+### Layout and accessibility
+
+| ID | Checked on every screen, in the full, empty and error states |
+|---|---|
+| U1 | No sideways scrolling or overlapping text at 320, 375, 768, 1024, 1440 and 1920px |
+| U2 | Everything works with the keyboard alone, with a visible focus ring |
+| U3 | Text contrast of at least 4.5:1, and no axe errors |
+| U4 | Nothing moves when reduced motion is on |
+| U5 | Still readable at 200% zoom, and if the fonts do not load |
+| U6 | No errors in the browser console |
+
+### When a test fails
+
+1. **Repeat it** on its own, to see that it fails every time. A test that fails only sometimes is also a bug.
+2. **Find the root cause.** Write down what went wrong and where, not only what it looked like.
+3. **Fix the cause** in the frontend code. If the test itself is wrong, say why before changing it.
+4. **Add a test** for that bug, and check that it fails without the fix.
+5. **Rerun** that test, then the whole set, because a fix can break something else.
+6. **Log it** in `frontend/TEST-LOG.md`: test, cause, fix, result.
+
+Not allowed: deleting or skipping a failing test, loosening it until it passes, retrying until it goes green, or hiding an error without fixing it.
+
+If the cause is in the ML pipeline, it is reported to you and not changed.
+
+### When testing is finished
+
+- Every test in this section exists and passes, with none skipped
+- The full set passes three times in a row, so there are no lucky passes
+- Code checks, type checks, the build and the Python API tests pass
+- The screens have been looked at in screenshots, not only tested by code
+- The real API check has been run, or is listed as not done
+- No known bug is open
+- The free-only check in section 12 passes
+
+This cannot prove that no bug exists anywhere. It does mean that every listed case works and that every bug found has been fixed. The final report lists anything that was not tested, such as browsers other than Chrome.
+
+### Bugs found so far
+
+| # | Bug | Root cause | Fix |
+|---|---|---|---|
+| 1 | An impossible date from the API, such as `9999-99-99`, freezes the approved page. `2026-02-31` is accepted as a real day. | `recordsFromApi` checks only the shape of the date, not that the day exists. The calendar then counts towards a day it never reaches. | Accept only real dates that are not in the future (test L3). To be fixed in the React version. |
+
+## 12. Strict requirement: 100% free
+
+This is a hard rule for the whole project, not a preference. Every feature must work using free resources only.
+
+### Never allowed
+
+- Paid services, APIs, AI models, tools, templates, fonts, icons or data
+- Subscriptions, pay-as-you-go plans and paid upgrades
+- Free trials, or free credits that run out and then charge
+- Anything that needs a payment card, even if it says it is free
+- Billing or payment code of any kind
+
+If a feature cannot be built for free, it is left out and reported. It is never built with a paid service "for now".
+
+### What the project uses
+
+| Part | Free because | When the free limit is reached |
+|---|---|---|
+| React, TypeScript, Vite and the other packages | Open source | No limit |
+| Python, DuckDB, LightGBM, MLflow, Evidently, Prefect, FastAPI | Open source, run by us and not on their paid clouds | No limit |
+| GitHub and GitHub Actions | Free for public repositories on standard runners | Larger runners cost money, so they are never used |
+| Hugging Face dataset | 100 GB of private storage on a free account | Far above what the project uses |
+| Render, API and dashboard | 750 hours, 5 GB of traffic and 500 build minutes a month | The services pause until the next month, because there is no card |
+| Gold prices (`yfinance`) and FRED data | No fee | Requests are refused; the saved data stays |
+| Fonts from Google and Fontshare | No fee | The page falls back to the visitor's own fonts |
+
+Free limits were checked on 30 December 2026. Services can change them.
+
+### The hidden cost to avoid: Render
+
+Render's traffic allowance is shared by the API and the dashboard. If it runs out:
+
+- **With a payment card on the account:** Render charges for the extra traffic.
+- **Without one:** Render pauses the free services until the next month. Nothing is charged.
+
+So the Render account must have **no payment card**. The owner confirmed on 30 December 2026 that no card has been added to any service, and it must stay that way. If a card is ever needed there, the dashboard moves to GitHub Pages, which is free for public repositories.
+
+### Rules for the build
+
+- Before adding any package or service, check its licence and price. Use only open-source licences such as MIT, Apache, BSD, ISC, MPL or OFL.
+- `render.yaml` uses only `plan: free` for the API and a static site for the dashboard. No database, disk or paid add-on.
+- GitHub workflows use only `ubuntu-latest`. The repository must stay public, because private ones have limited free minutes.
+- No analytics, error tracking, monitoring or testing service. The tests run on our own machine and in GitHub Actions.
+- When a free limit is reached, the feature stops or falls back. It never switches to a paid plan.
+- The GenAI assistant, built later, follows the same rule: a free AI plan with no card, and an answer without AI when that runs out.
+
+### Free-only check, before release
+
+| ID | Check |
+|---|---|
+| F1 | Every package that reaches the visitor, and every build tool, has an open-source licence |
+| F2 | The built page contacts only the project's API and the two font services |
+| F3 | `render.yaml` and the workflows contain no paid plan, larger runner or paid add-on |
+| F4 | No billing code and no key for a paid service anywhere in the repository |
+| F5 | There is still no payment card on Render or any other service (confirmed by the owner on 30 December 2026) |
