@@ -1,0 +1,12 @@
+# Hidden trial. Remove the last line to make it public, after the checks listed in BUILD-PROGRESS.md.
+name: silver
+display_name: Silver
+ticker: "SI=F"             # COMEX silver futures on Yahoo Finance
+check_ticker: "SLV"        # fund used to confirm a very big move
+currency: USD
+unit: troy ounce
+main_model: naive          # LightGBM was worse than "no change" in 14 of 15 years
+max_daily_move: 0.20       # a bigger move must be confirmed
+retrain_threshold: 0.06    # alarm when the 20-day error goes above 6%
+accepted_moves: []         # days approved by hand, e.g. [2026-01-30]
+trial: true                # runs every day, but hidden until this line is removed

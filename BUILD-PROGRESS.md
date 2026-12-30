@@ -7,7 +7,7 @@ Read this file first. It is updated in every commit so that work can continue fr
 | 1 | `docs/frontend-plan.md` | `build/1-dashboard` | `origin/frontend` | Built, tested, pushed. [Draft pull request 2](https://github.com/rajparikh0903/commodity-forecaster/pull/2) |
 | 2 | `docs/genai-assistant-plan.md` | `build/2-assistant` | finished branch 1 | Built, tested, pushed. [Draft pull request 3](https://github.com/rajparikh0903/commodity-forecaster/pull/3). AI scoring waits for the owner's key |
 | 3 | `docs/more-commodities-plan.md` | `build/3-commodities` | finished branch 2 | Built, tested, pushed. [Draft pull request 4](https://github.com/rajparikh0903/commodity-forecaster/pull/4). Live checks, silver's trial and making it public wait for the owner |
-| 3b | Silver switch-on (`trial: true`) | `build/4-silver-switch-on` | finished branch 3 | Not started |
+| 3b | Silver switch-on (`trial: true`) | `build/4-silver-switch-on` | finished branch 3 | Built, tested with made-up prices. The trial itself waits for the owner |
 
 ## Rules for whoever continues
 
