@@ -19,8 +19,8 @@ def made_up_features():
     rng = np.random.default_rng(0)
     days = pd.bdate_range("2022-01-03", "2025-12-31")
     df = pd.DataFrame(rng.normal(0, 0.01, (len(days), len(FEATURES))), columns=FEATURES)
-    df["gold_close"] = 2000 * np.exp(rng.normal(0, 0.01, len(days)).cumsum())
-    df[TARGET] = df["gold_close"].shift(-HORIZON) / df["gold_close"] - 1
+    df["close"] = 2000 * np.exp(rng.normal(0, 0.01, len(days)).cumsum())
+    df[TARGET] = df["close"].shift(-HORIZON) / df["close"] - 1
     df.insert(0, "date", days)
     df.loc[df["date"].between("2024-06-01", "2024-08-15"), DRIFT_FEATURES] += 0.02   # a drift
     return df
@@ -40,7 +40,7 @@ def changed():
     """The same history until DAY, and very different afterwards."""
     df = made_up_features()
     df.loc[DAY + 1:, FEATURES] = 5.0
-    df.loc[DAY + 1:, "gold_close"] = 9000.0
+    df.loc[DAY + 1:, "close"] = 9000.0
     df.loc[DAY + 1 - HORIZON:, TARGET] = 3.0          # not known yet at the end of DAY
     return history(df)
 

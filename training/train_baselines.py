@@ -12,10 +12,10 @@ mlflow.set_tracking_uri(TRACKING_URI)
 mlflow.set_experiment(MODEL_NAME)
 
 con = duckdb.connect(DB_PATH, read_only=True)
-df = con.execute("SELECT date, gold_close FROM gold_daily ORDER BY date").df()
+df = con.execute("SELECT date, close FROM gold_daily ORDER BY date").df()
 con.close()
 
-y = df["gold_close"].reset_index(drop=True)
+y = df["close"].reset_index(drop=True)
 n = int((df["date"] < SPLIT).sum())
 origins = range(n, len(y) - H)                 # days whose answer is already known
 true = y.values[[t + H for t in origins]]

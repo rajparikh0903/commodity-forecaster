@@ -16,13 +16,13 @@ model = lgb.LGBMRegressor(n_estimators=200, learning_rate=0.03,
 
 # 2. Predict every day from START onward, all at once
 days = df[df["date"] >= START].copy()
-days["lgbm"] = days["gold_close"] * (1 + model.predict(days[FEATURES]))
+days["lgbm"] = days["close"] * (1 + model.predict(days[FEATURES]))
 
 # 3. Clear old rows and save both models' forecasts
 con.execute("DELETE FROM prediction_log")
 for _, row in days.iterrows():
-    for name, pred in [("naive", row["gold_close"]), ("lgbm", row["lgbm"])]:
+    for name, pred in [("naive", row["close"]), ("lgbm", row["lgbm"])]:
         con.execute("INSERT INTO prediction_log VALUES (?, ?, 5, ?, ?, NULL, NULL)",
-                    [row["date"], name, row["gold_close"], pred])
+                    [row["date"], name, row["close"], pred])
 con.close()
 print(f"backfilled {len(days)} days")

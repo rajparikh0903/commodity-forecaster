@@ -31,7 +31,7 @@ def make_forecasts(con):
             if guess is not None:
                 con.execute("INSERT INTO prediction_log VALUES (?, ?, 5, ?, ?, ?, ?)",
                             [day, model, naive, guess, actual, None if actual is None else abs(guess - actual)])
-    con.execute("CREATE TABLE gold_daily (date TIMESTAMP, gold_close DOUBLE)")
+    con.execute("CREATE TABLE gold_daily (date TIMESTAMP, close DOUBLE)")
     con.executemany("INSERT INTO gold_daily VALUES (?, ?)", list(closes.items()))
 
 

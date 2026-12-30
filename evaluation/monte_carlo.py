@@ -136,7 +136,7 @@ def main():
                       f"   chance of luck {chance_of_luck(real, lucky[:, j]):.0%}")
 
     print(f"\n3. Price range from {PATHS:,} simulated paths a day, against the range in use")
-    daily_move = np.log(df["gold_close"]).diff().to_numpy()
+    daily_move = np.log(df["close"]).diff().to_numpy()
     for level in (0.5, cfg["range_level"], 0.95):
         days = compare_ranges(moved, preds["ensemble"], np.exp(log_vol), daily_move,
                               level, cfg["calibration_days"])

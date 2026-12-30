@@ -27,8 +27,8 @@ train_end = str(train["date"].max().date())
 
 
 def mae(pred_return):
-    true = recent["gold_close"] * (1 + recent[TARGET])
-    pred = recent["gold_close"] * (1 + pred_return)
+    true = recent["close"] * (1 + recent[TARGET])
+    pred = recent["close"] * (1 + pred_return)
     return float((true - pred).abs().mean())
 
 

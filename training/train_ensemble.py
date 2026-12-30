@@ -55,7 +55,7 @@ def walk_forward(df, days):
         # the last HORIZON rows before the month have answers from inside it
         price_model, vol_model = fit(df.iloc[:month.index[0] - HORIZON])
         done.append(pd.DataFrame({
-            "date": month["date"], "gold_close": month["gold_close"], TARGET: month[TARGET],
+            "date": month["date"], "close": month["close"], TARGET: month[TARGET],
             "pred_return": price_model.predict(month[FEATURES]),
             "pred_vol": np.exp(vol_model.predict(month[VOL_FEATURES]))}))
     return pd.concat(done)
@@ -82,11 +82,11 @@ def main():
     # past forecasts, needed to set the width of the range. The newest day is left
     # out because make_forecast.py saves the real forecast for it.
     past = walk_forward(df.iloc[:-1], days)
-    past["pred_price"] = past["gold_close"] * (1 + past["pred_return"])
+    past["pred_price"] = past["close"] * (1 + past["pred_return"])
     known = past.dropna(subset=[TARGET])
-    true = known["gold_close"] * (1 + known[TARGET])
+    true = known["close"] * (1 + known[TARGET])
     metrics = {"mae": float((true - known["pred_price"]).abs().mean()),
-               "naive_mae": float((true - known["gold_close"]).abs().mean())}
+               "naive_mae": float((true - known["close"]).abs().mean())}
 
     price_model, vol_model = fit(df)
     tags = {"train_end": str(df.dropna(subset=[TARGET])["date"].max().date()),
@@ -102,7 +102,7 @@ def main():
     con.execute("""
         INSERT OR IGNORE INTO forecast_range
             (made_on, model, source, base_price, pred_price, pred_vol)
-        SELECT date, 'ensemble', 'backtest', gold_close, pred_price, pred_vol FROM past""")
+        SELECT date, 'ensemble', 'backtest', close, pred_price, pred_vol FROM past""")
     con.close()
     print({k: round(v, 2) for k, v in metrics.items()},
           f"over the last {len(known)} scored days")

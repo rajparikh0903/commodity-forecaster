@@ -17,7 +17,7 @@ con = duckdb.connect(DB_PATH)
 # grab the newest day only 
 today = con.execute("SELECT * FROM gold_features ORDER BY date DESC LIMIT 1").df()
 
-price = today["gold_close"].iloc[0]
+price = today["close"].iloc[0]
 lgbm_pred = price * (1 + model.predict(today[FEATURES])[0])
 
 for name, pred in [("naive", price), ("lgbm", lgbm_pred)]:
@@ -40,7 +40,7 @@ vol = float(np.exp(load_model(VOLATILITY_NAME).predict(today[VOL_FEATURES])[0]))
 # recent errors whose answer is known today, each divided by that day's predicted volatility
 errors = con.execute(f"""
     WITH prices AS (
-        SELECT date, LEAD(gold_close, {HORIZON}) OVER (ORDER BY date) / gold_close AS moved
+        SELECT date, LEAD(close, {HORIZON}) OVER (ORDER BY date) / close AS moved
         FROM gold_daily
     )
     SELECT ABS(p.moved - r.pred_price / r.base_price) / r.pred_vol

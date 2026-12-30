@@ -40,9 +40,9 @@ def test_bad_exchange_rate_stops_the_run(project):
 def test_target_is_the_move_over_the_next_5_days(project):
     prepare(project)
     with duckdb.connect(project.db, read_only=True) as con:
-        df = con.execute("SELECT gold_close, target_5d FROM gold_features ORDER BY date").df()
+        df = con.execute("SELECT close, target_5d FROM gold_features ORDER BY date").df()
 
-    expected = df["gold_close"].iloc[105] / df["gold_close"].iloc[100] - 1
+    expected = df["close"].iloc[105] / df["close"].iloc[100] - 1
     assert df["target_5d"].iloc[100] == pytest.approx(expected)
     assert df["target_5d"].tail(5).isna().all()   # the future is not known yet
 
@@ -60,7 +60,7 @@ def test_training_rows_end_before_the_test_period_is_visible():
 def test_old_forecast_is_scored_with_the_price_5_days_later(project):
     prepare(project)
     with duckdb.connect(project.db) as con:
-        days = con.execute("SELECT date, gold_close FROM gold_daily ORDER BY date").fetchall()
+        days = con.execute("SELECT date, close FROM gold_daily ORDER BY date").fetchall()
         made_on, price = days[-10]
         con.execute("INSERT INTO prediction_log VALUES (?, 'naive', 5, ?, ?, NULL, NULL)",
                     [made_on, price, price])

@@ -50,6 +50,12 @@ def has_table(name):
     return bool(query("SELECT 1 FROM duckdb_tables() WHERE table_name = ?", [name]))
 
 
+def price_column(table):
+    """'close', or 'gold_close' in a database that the daily run has not rebuilt since the rename."""
+    names = query("SELECT column_name FROM duckdb_columns() WHERE table_name = ?", [table])
+    return "gold_close" if {"column_name": "gold_close"} in names else "close"
+
+
 def daily_checks(table, columns):
     """One row per day from a check's log, by day. The log can hold several, so the last one counts."""
     if not has_table(table):

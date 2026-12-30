@@ -6,7 +6,7 @@ Read this file first. It is updated in every commit so that work can continue fr
 |---|---|---|---|---|
 | 1 | `docs/frontend-plan.md` | `build/1-dashboard` | `origin/frontend` | Built, tested, pushed. [Draft pull request 2](https://github.com/rajparikh0903/commodity-forecaster/pull/2) |
 | 2 | `docs/genai-assistant-plan.md` | `build/2-assistant` | finished branch 1 | Built, tested, pushed. [Draft pull request 3](https://github.com/rajparikh0903/commodity-forecaster/pull/3). AI scoring waits for the owner's key |
-| 3 | `docs/more-commodities-plan.md` | `build/3-commodities` | finished branch 2 | In progress, stage 1 of 7 |
+| 3 | `docs/more-commodities-plan.md` | `build/3-commodities` | finished branch 2 | In progress, stage 1 of 7 done |
 | 3b | Silver switch-on (`trial: true`) | `build/4-silver-switch-on` | finished branch 3 | Not started |
 
 ## Rules for whoever continues
@@ -20,7 +20,7 @@ Read this file first. It is updated in every commit so that work can continue fr
 
 ## Now
 
-Plan 3, stage 1: rename `gold_close` to `close` and `fetch_gold.py` to `fetch_prices.py`, then the gold check.
+Plan 3, stage 2: `commodities.py`, the fields in `gold.yaml`, and `--commodity`.
 
 ## Plan 1, dashboard: what was done
 
@@ -88,6 +88,14 @@ Choices made:
 - The dashboard's long-run table is now built from `evaluation/results.json`.
 
 Faults the new tests found, now fixed: `monte_carlo.py` could not save its result (a NumPy number), and `check_drift.py` failed when `create_log.py` had not run first.
+
+## Plan 3, more commodities: what was done
+
+| Stage | Result | Gold check |
+|---|---|---|
+| 1. Rename | `gold_close` is now `close`, `fetch_gold.py` is `fetch_prices.py`. The API also reads a database from before the rename. | Identical |
+
+**The gold check:** the code from before plan 3 (commit `8a7e15e`) and the new code run 8 daily runs in a row on the same prices, in throwaway folders: first model, ensemble, forecasts, scoring, both checks, a retrain. Every row of every table is then compared exactly. It uses the **made-up prices from `tests/conftest.py`**, because Yahoo is blocked here.
 
 ## Blocked or left for the owner
 

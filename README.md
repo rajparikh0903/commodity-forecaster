@@ -63,7 +63,7 @@ setx PYTHONUTF8 1        # all new windows from now on
 A fresh clone has no data and no model. Run these once, from the project folder, with the virtual environment active:
 
 ```bash
-python ingestion/fetch_gold.py
+python ingestion/fetch_prices.py
 python ingestion/fetch_usdinr.py
 python ingestion/fetch_fred.py
 python ingestion/build_dataset.py

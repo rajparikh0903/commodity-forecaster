@@ -79,7 +79,7 @@ class History:
         pool = pool or Parallel(n_jobs=1)
         self.first = int(np.argmax(df["date"].dt.year >= first_year))   # first replayed day
         self.size = len(df)
-        self.moved, self.price = df[TARGET].to_numpy(), df["gold_close"].to_numpy()
+        self.moved, self.price = df[TARGET].to_numpy(), df["close"].to_numpy()
         self.window = cfg["monitoring"]["rolling_window_days"]
         self.limit = cfg["monitoring"]["retrain_threshold"]
         self.test_days = cfg["registry"]["compare_window_days"]

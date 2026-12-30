@@ -30,7 +30,7 @@ def make(path):
             con.executemany("INSERT INTO prediction_log VALUES (?, ?, 5, ?, ?, ?, ?)", [
                 [day, model, close, guess, actual, None if actual is None else abs(guess - actual)]
                 for model, guess in [("naive", close), ("lgbm", lgbm), ("ensemble", ensemble)] if guess is not None])
-        con.execute("CREATE TABLE gold_daily (date TIMESTAMP, gold_close DOUBLE)")
+        con.execute("CREATE TABLE gold_daily (date TIMESTAMP, close DOUBLE)")
         con.executemany("INSERT INTO gold_daily VALUES (?, ?)", [[day, close] for day, close, *_ in history])
 
         # --- TEST DATA from here on ---

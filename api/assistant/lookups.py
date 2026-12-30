@@ -325,7 +325,7 @@ def get_price_history(start=None, end=None, commodity=COMMODITY):
         raise BadInput("start must not be after end")
     if not db.has_table("gold_daily"):
         raise NoData("There are no saved prices yet.")
-    rows = db.query("SELECT CAST(date AS DATE) AS day, gold_close AS price FROM gold_daily ORDER BY date")
+    rows = db.query(f"SELECT CAST(date AS DATE) AS day, {db.price_column('gold_daily')} AS price FROM gold_daily ORDER BY date")
     if not rows:
         raise NoData("There are no saved prices yet.")
     first_day, last_day = rows[0]["day"], rows[-1]["day"]

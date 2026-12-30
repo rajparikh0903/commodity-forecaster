@@ -12,7 +12,7 @@ def build(script):
 
 @flow(name="daily-gold-ingest")
 def daily_ingest():
-    run("ingestion/fetch_gold.py")
+    run("ingestion/fetch_prices.py")
     run("ingestion/fetch_usdinr.py")
     run("ingestion/fetch_fred.py")
     build("ingestion/build_dataset.py")   # no retries

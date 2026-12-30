@@ -11,16 +11,16 @@ model = mlflow.lightgbm.load_model("models:/gold_5d/1")    # version 1
 con = duckdb.connect("data/duckdb/commodities.duckdb")
 days = con.execute("SELECT * FROM gold_features WHERE date BETWEEN ? AND ? ORDER BY date",
                    [START, END]).df()
-days["lgbm"] = days["gold_close"] * (1 + model.predict(days[FEATURES]))
+days["lgbm"] = days["close"] * (1 + model.predict(days[FEATURES]))
 
 count = "SELECT COUNT(*) FROM prediction_log"
 before = con.execute(count).fetchone()[0]
 
 for _, row in days.iterrows():
-    for name, pred in [("naive", row["gold_close"]), ("lgbm", row["lgbm"])]:
+    for name, pred in [("naive", row["close"]), ("lgbm", row["lgbm"])]:
         # OR IGNORE: a day that already has a forecast is left as it is
         con.execute("INSERT OR IGNORE INTO prediction_log VALUES (?, ?, 5, ?, ?, NULL, NULL)",
-                    [row["date"], name, row["gold_close"], pred])
+                    [row["date"], name, row["close"], pred])
 
 print(f"added {con.execute(count).fetchone()[0] - before} rows")
 con.close()

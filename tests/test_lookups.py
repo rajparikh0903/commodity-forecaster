@@ -94,13 +94,20 @@ def test_find_newest_and_ensemble(db):
 def test_price_history(db):
     got = lookups.get_price_history("2026-11-01", "2026-11-30")
     period = "FROM gold_daily WHERE date BETWEEN '2026-11-01' AND '2026-11-30'"
-    row = sql(db, f"SELECT COUNT(*), FIRST(gold_close ORDER BY date), LAST(gold_close ORDER BY date), MAX(gold_close), MIN(gold_close) {period}")
+    row = sql(db, f"SELECT COUNT(*), FIRST(close ORDER BY date), LAST(close ORDER BY date), MAX(close), MIN(close) {period}")
     assert (got["trading_days"], got["first_price_usd"], got["last_price_usd"],
             got["highest_price_usd"], got["lowest_price_usd"]) == tuple(near(v) for v in row)
     assert got["change_usd"] == near(row[2] - row[1])
     assert got["change_percent"] == pytest.approx((row[2] / row[1] - 1) * 100, abs=0.051)
     newest = lookups.get_price_history()
     assert (newest["last_day"], newest["trading_days"]) == (NEWEST, 6)
+
+
+def test_price_history_from_a_database_before_the_rename(db):
+    now = lookups.get_price_history()
+    with duckdb.connect(db) as con:
+        con.execute("ALTER TABLE gold_daily RENAME COLUMN close TO gold_close")
+    assert lookups.get_price_history() == now
 
 
 # --- G2: several checks on one day, and what the monitoring says ---

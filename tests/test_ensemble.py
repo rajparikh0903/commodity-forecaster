@@ -15,7 +15,7 @@ def made_up_features():
     columns = list(dict.fromkeys(FEATURES + VOL_FEATURES + [TARGET, VOL_TARGET]))
     df = pd.DataFrame(rng.normal(0, 0.01, (len(days), len(columns))), columns=columns)
     df.insert(0, "date", days)
-    df["gold_close"] = 1000.0
+    df["close"] = 1000.0
     return df
 
 
@@ -63,7 +63,7 @@ def prepare(project):
 def test_range_is_scored_when_the_real_price_arrives(project):
     prepare(project)
     with duckdb.connect(project.db) as con:
-        days = con.execute("SELECT date, gold_close FROM gold_daily ORDER BY date").fetchall()
+        days = con.execute("SELECT date, close FROM gold_daily ORDER BY date").fetchall()
         for i, source, low, high in [(-10, "live", 0, 1e6), (-9, "live", 0, 1),
                                      (-8, "backtest", None, None), (-1, "live", 0, 1e6)]:
             con.execute("""INSERT INTO forecast_range VALUES

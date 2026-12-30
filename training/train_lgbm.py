@@ -24,8 +24,8 @@ def make_model():
                              num_leaves=15, verbose=-1)
 
 def mae(te, pred_ret):
-    true = te["gold_close"] * (1 + te[TARGET])
-    pred = te["gold_close"] * (1 + pred_ret)
+    true = te["close"] * (1 + te[TARGET])
+    pred = te["close"] * (1 + pred_ret)
     return (true - pred).abs().mean()
 
 # 2. One split: train before 2024, test 2024 onward

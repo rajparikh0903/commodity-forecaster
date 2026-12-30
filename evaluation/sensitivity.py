@@ -144,7 +144,7 @@ def main():
         results.save("settings", df, {m: {"lowest_edge_percent": round(min(e), 1), "highest_edge_percent": round(max(e), 1)}
                                       for m, e in tried.items()})
 
-    price = df["gold_close"].iloc[-1]
+    price = df["close"].iloc[-1]
     for name in SETTINGS:
         normal = edges(df, join_years(df, done[name], lambda y: y["normal"]))
         print(f"\nB. {name}: edge lost when a clue is shuffled, and how far a typical change"

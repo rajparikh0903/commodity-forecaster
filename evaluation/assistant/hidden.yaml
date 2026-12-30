@@ -9,7 +9,7 @@
 - {id: h03, group: forecasts, ask: "Which forecast went the most wrong?", usd: ["SELECT MAX(abs_error) FROM prediction_log WHERE model='lgbm'"]}
 - {id: h04, group: forecasts, ask: "Did this turn out well?", screen: {name: forecasts, made_on: "2026-10-28"}, usd: ["SELECT abs_error FROM prediction_log WHERE model='lgbm' AND made_on='2026-10-28'"]}
 - {id: h05, group: forecasts, ask: "what about the 9th of december", previous: "How far off was the forecast from 5 October 2026?", usd: ["SELECT abs_error FROM prediction_log WHERE model='lgbm' AND made_on='2026-12-09'"]}
-- {id: h06, group: forecasts, ask: "How much did gold move in November?", usd: ["SELECT ABS(LAST(gold_close ORDER BY date)-FIRST(gold_close ORDER BY date)) FROM gold_daily WHERE date BETWEEN '2026-11-01' AND '2026-11-30'"]}
+- {id: h06, group: forecasts, ask: "How much did gold move in November?", usd: ["SELECT ABS(LAST(close ORDER BY date)-FIRST(close ORDER BY date)) FROM gold_daily WHERE date BETWEEN '2026-11-01' AND '2026-11-30'"]}
 
 # --- accuracy and luck: 6 ---
 - {id: h07, group: accuracy, ask: "Can I trust these numbers?", usd: &lgbm ["SELECT AVG(abs_error) FROM prediction_log WHERE model='lgbm'"], says: &honest [["luck", "2012 to 2026"]]}
