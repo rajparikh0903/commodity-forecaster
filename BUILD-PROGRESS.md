@@ -6,7 +6,7 @@ Read this file first. It is updated in every commit so that work can continue fr
 |---|---|---|---|---|
 | 1 | `docs/frontend-plan.md` | `build/1-dashboard` | `origin/frontend` | Built, tested, pushed. [Draft pull request 2](https://github.com/rajparikh0903/commodity-forecaster/pull/2) |
 | 2 | `docs/genai-assistant-plan.md` | `build/2-assistant` | finished branch 1 | Built, tested, pushed. [Draft pull request 3](https://github.com/rajparikh0903/commodity-forecaster/pull/3). AI scoring waits for the owner's key |
-| 3 | `docs/more-commodities-plan.md` | `build/3-commodities` | finished branch 2 | Built, tested, pushed. Live checks, silver's trial and making it public wait for the owner |
+| 3 | `docs/more-commodities-plan.md` | `build/3-commodities` | finished branch 2 | Built, tested, pushed. [Draft pull request 4](https://github.com/rajparikh0903/commodity-forecaster/pull/4). Live checks, silver's trial and making it public wait for the owner |
 | 3b | Silver switch-on (`trial: true`) | `build/4-silver-switch-on` | finished branch 3 | Not started |
 
 ## Rules for whoever continues
@@ -20,7 +20,7 @@ Read this file first. It is updated in every commit so that work can continue fr
 
 ## Now
 
-Plan 3: the last checks, the `daily.yml` commit and the draft pull request. Then `build/4-silver-switch-on`.
+`build/4-silver-switch-on`: the config commit, its checks and its draft pull request.
 
 ## Plan 1, dashboard: what was done
 
@@ -165,3 +165,5 @@ Drafts, to `main`, in this order. Each one contains the one before it, so merge 
 1. `build/1-dashboard`: [pull request 2](https://github.com/rajparikh0903/commodity-forecaster/pull/2), open as a draft.
 
 2. `build/2-assistant`: [pull request 3](https://github.com/rajparikh0903/commodity-forecaster/pull/3), open as a draft.
+
+3. `build/3-commodities`: [pull request 4](https://github.com/rajparikh0903/commodity-forecaster/pull/4), open as a draft. **Merging it changes the live database at the next daily run.** Do the plan 3 steps above first.
