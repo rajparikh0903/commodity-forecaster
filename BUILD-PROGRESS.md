@@ -89,6 +89,38 @@ Faults the new tests found, now fixed: `monte_carlo.py` could not save its resul
 
 ## Blocked or left for the owner
 
-- **Pushing to GitHub is refused (403)** on every branch: the Claude GitHub App is not installed for this repository. Until it is, commits exist only in the session and in the Git bundle sent there. No pull request can be opened before the push works.
+- **Pushing to GitHub is refused (403)** on every branch, last tried on 30 December 2026 at 19:35 UTC. GitHub's message: Claude has no access to this repository. Fix: install the app at https://github.com/apps/claude/installations/select_target and include this repository. Until then the commits exist only in the session and in the Git bundles sent to the owner, and no pull request can be opened.
 - Blocked hosts: `commodity-forecaster-api.onrender.com`, Yahoo, FRED, `api.groq.com`, `api.fontshare.com`.
-- Plan 1: merge, deploy on Render, check the dashboard's address matches `ALLOWED_ORIGINS`, then run `npm run real-api`.
+
+Plan 1:
+
+1. Merge, and create the two services on Render from `render.yaml`. No payment card.
+2. Check that the dashboard's address is the one in `ALLOWED_ORIGINS`, then run `npm run real-api` in `frontend/`.
+
+Plan 2:
+
+1. Read the three fixed lines in Hindi, Gujarati and Hinglish (see the choices above).
+2. Read the 40 hidden answers once: `python evaluation/assistant/run.py hidden --answers`.
+3. Merge. After the next daily run, start **copy old results** once: GitHub > Actions > copy old results > Run workflow. It saves a backup first.
+4. On the live site, check the visitor header: ask six questions within a minute from one network. The sixth must be refused, and a phone on mobile data must still be answered.
+5. Optional, for AI: a free Groq account **without a card**, Zero Data Retention on, the key in `.env`, then the scoring in `evaluation/assistant/run.py` (at least 3 days). Only if `run.py report` passes, put the key in Render and in GitHub's secrets as `GROQ_API_KEY`.
+
+## Pull requests to open
+
+Drafts, to `main`, in this order. Each one contains the one before it, so merge them in order.
+
+### 1. `build/1-dashboard`: Dashboard with three screens
+
+> **Merge first.** Adds the dashboard in `frontend/` (Forecasts, Track record, Monitoring) as approved in `docs/frontend-plan.md`, `GET /monitoring`, and `ALLOWED_ORIGINS`, so only the dashboard's address may read the API from a browser. The ML pipeline is unchanged.
+>
+> Tested: 51 Python, 70 unit and 78 browser tests, three times in a row. The layout is compared with the approved page at six widths. Not tested: the live API and the real font, because both were blocked.
+>
+> After merging: create the services from `render.yaml`, check the dashboard's address in `ALLOWED_ORIGINS`, and run `npm run real-api`.
+
+### 2. `build/2-assistant`: Assistant that answers from the database
+
+> **Merge second, after build/1-dashboard.** Adds the Ask panel and `POST /assistant/ask`. Every figure is looked up by Python. It works without any key and scores 30 of 40 on the hidden questions without AI. The AI part is written and tested with a fake AI only. It stays off until a key is entered, and its real score is not known.
+>
+> Also adds the tables `retrain_result` and `drift_detail`, `evaluation/results.json`, a test that everything used is free, a weekly check and a one-time copy job.
+>
+> The next daily run adds the two tables to the live database. No existing table changes. After that run, start "copy old results" once by hand.
