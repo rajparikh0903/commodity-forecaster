@@ -12,6 +12,7 @@ test("L13 the copied settings match common.py and settings.yaml", () => {
   const monitoring = yaml.monitoring ?? {}, ensemble = yaml.ensemble ?? {};
   expect(settings.HORIZON).toBe(Number(/^HORIZON = (\d+)/m.exec(common)?.[1]));
   expect(settings.COMMODITY.id).toBe(/^COMMODITY = "(\w+)"/m.exec(common)?.[1]);
+  expect(settings.PRODUCTION_START).toBe(/^LIVE_SINCE = "([\d-]+)"/m.exec(common)?.[1]);
   expect(settings.ROLLING_WINDOW).toBe(monitoring.rolling_window_days);
   expect(settings.ERROR_LIMIT / 100).toBe(monitoring.retrain_threshold);
   expect(settings.DRIFT_LIMIT / 100).toBe(monitoring.drift_share_threshold);
@@ -20,10 +21,11 @@ test("L13 the copied settings match common.py and settings.yaml", () => {
   expect(settings.TAKEOVER_DAYS).toBe(ensemble.takeover_days);
 });
 
-test("the long-run results match the README", async () => {
+test("G16 the long-run results come from evaluation/results.json", async () => {
   const { LONG_RUN_TESTS } = await import("../data/longRunTests.ts");
+  expect(LONG_RUN_TESTS.dataUntil).toMatch(/^20\d\d-\d\d-\d\d$/);
   const readme = readFileSync(resolve(root, "README.md"), "utf8");
-  for (const period of ["2012 to 2026", "2024 to 2026"] as const) {
+  for (const period of ["2012 to 2026", "2024 to 2026"]) {
     const cells = (start: string) => readme.split("\n").find(line => line.startsWith(start))?.split("|").map(cell => Number.parseFloat(cell)) ?? [];
     const edge = cells(`| Edge, ${period}`), luck = cells(`| Chance of an edge this good by luck, ${period}`);
     const ours = (model: string) => LONG_RUN_TESTS.results.find(test => test.model === model && test.period === period);

@@ -5,7 +5,7 @@ Read this file first. It is updated in every commit so that work can continue fr
 | | Plan | Branch | Based on | State |
 |---|---|---|---|---|
 | 1 | `docs/frontend-plan.md` | `build/1-dashboard` | `origin/frontend` | Built and tested. Not pushed (see Blocked) |
-| 2 | `docs/genai-assistant-plan.md` | `build/2-assistant` | finished branch 1 | In progress, step 1 of 6 done |
+| 2 | `docs/genai-assistant-plan.md` | `build/2-assistant` | finished branch 1 | In progress, step 2 of 6 done |
 | 3 | `docs/more-commodities-plan.md` | `build/3-commodities` | finished branch 2 | Not started |
 | 3b | Silver switch-on (`trial: true`) | `build/4-silver-switch-on` | finished branch 3 | Not started |
 
@@ -20,7 +20,7 @@ Read this file first. It is updated in every commit so that work can continue fr
 
 ## Now
 
-Plan 2, step 2: statistics and the six lookups.
+Plan 2, step 3: the version without AI, and the panel.
 
 ## Plan 1, dashboard: what was done
 
@@ -54,12 +54,16 @@ Not tested: the live API and the real General Sans font (both hosts are blocked 
 | Step | Result |
 |---|---|
 | 1. Free-only test and missing results | `configs/free_only.yaml` with `tests/test_free_only.py` (12 kinds of paid or unlisted item are caught on purpose), `evaluation/results.json`, tables `retrain_result` and `drift_detail`, `scripts/copy_old_results.py`, `scripts/sync.py backup` |
+| 2. Statistics and lookups | `api/stats.py`, `api/assistant/lookups.py`. Every figure is compared with separate SQL on an invented database, and the statistics with `tests/fixtures/track_record.json`, whose expected values come from pandas and SciPy. The dashboard's tests read the same file. |
 
 Choices made:
 
 - **Each fact is stored once.** Retraining results are only in `retrain_result`, and drifted inputs only in `drift_detail`. Both have a `commodity` column. Plan 3 suggests extra columns in `retrain_log` and `drift_log` for the same facts, so those are left out there.
 - `results.json` starts with the figures from the README, because the full tests need the real prices. A test compares the two.
 - The copy job works out the data day of an old retrain from MLflow's `train_end`, the reverse of what `challenger.py` does. A test checks that both give the same day.
+
+- The first live day (`LIVE_SINCE`) moved to `common.py`. A dashboard test compares its copy with it.
+- The dashboard's long-run table is now built from `evaluation/results.json`.
 
 Faults the new tests found, now fixed: `monte_carlo.py` could not save its result (a NumPy number), and `check_drift.py` failed when `create_log.py` had not run first.
 

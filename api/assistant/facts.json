@@ -1,0 +1,114 @@
+{
+  "about": "Short explanations for the assistant. Python fills the {names} from settings.yaml, common.py and evaluation/results.json, so no figure is typed here twice.",
+  "topics": {
+    "long_run": {
+      "title": "Long-run tests, {first_year} to {last_year}",
+      "text": "{long_run} It lost in {years_lost} of {years} years. The ensemble's error was {ensemble_edge}. These tests are run by hand, last on prices up to {accuracy_until}.",
+      "link": "/track-record"
+    },
+    "recent_years": {
+      "title": "Tests since {recent_first_year}",
+      "text": "From {recent_first_year} to {last_year} LightGBM's error was {lgbm_recent_edge}, and the ensemble's was {ensemble_recent_edge}. An edge this good would come up by luck alone about {lgbm_recent_luck} of the time for LightGBM, which is a rough number. Prices up to {accuracy_until}.",
+      "link": "/track-record"
+    },
+    "range_test": {
+      "title": "Price range in past data",
+      "text": "In the long-run test the price range held {range_held} of the time. The aim is {range_level}. Prices up to {range_until}.",
+      "link": "/monitoring"
+    },
+    "settings_test": {
+      "title": "Different settings",
+      "text": "With every setting tried, LightGBM's edge over no change was between {lgbm_lowest} and {lgbm_highest}, and the ensemble's between {ensemble_lowest} and {ensemble_highest}. Below zero means worse than no change.",
+      "link": "/track-record"
+    },
+    "retraining_test": {
+      "title": "Retraining experiment",
+      "text": "Five retraining rules were replayed on gold prices from {retraining_first_year}. The rule in use, an alarm with at least {retrain_wait} trading days between retrains, came out at {rule_edge} against no change. Never retraining gave {never_edge}.",
+      "link": "/monitoring"
+    },
+    "how_it_works": {
+      "title": "How the forecast works",
+      "text": "Every trading day, three forecasts are made for the gold price {horizon} trading days ahead: LightGBM, which is the main model, an ensemble on trial, and no change. When the real price arrives, each one is scored.",
+      "link": "/forecasts"
+    },
+    "lightgbm": {
+      "title": "LightGBM",
+      "text": "LightGBM is the main model. It is a machine-learning method that combines many small decision trees. It learns from past gold prices, the dollar, the rupee and interest rates.",
+      "link": "/forecasts"
+    },
+    "ensemble": {
+      "title": "The ensemble",
+      "text": "The ensemble combines two other methods, extra trees and nearest neighbours, with half of gold's average move. It is on trial. It may replace LightGBM only after {takeover_days} scored days, and only with the smaller error.",
+      "link": "/track-record"
+    },
+    "no_change": {
+      "title": "No change",
+      "text": "\"No change\" assumes that gold will cost the same {horizon} trading days from now. It sounds too simple, but it is hard to beat, so every model is measured against it.",
+      "link": "/track-record"
+    },
+    "why_keep": {
+      "title": "Why keep a model that loses?",
+      "text": "The point of the project is to measure honestly. LightGBM stays the main forecast until the ensemble has the smaller error over {takeover_days} scored days, because shorter tests are mostly luck.",
+      "link": "/track-record"
+    },
+    "drift": {
+      "title": "Drift",
+      "text": "Drift means that the model's inputs, such as recent price moves, no longer look like the year before. The model learned from the older data, so its forecasts may get worse. An alarm starts when {drift_limit} or more of the checked inputs have drifted.",
+      "link": "/monitoring"
+    },
+    "error_check": {
+      "title": "Error check",
+      "text": "The error check looks at the last {rolling_window} results. It raises an alarm when LightGBM's average error is above {error_limit}, or larger than the error of no change.",
+      "link": "/monitoring"
+    },
+    "retraining": {
+      "title": "Retraining",
+      "text": "An alarm can start a retrain, but only when {retrain_wait} trading days have passed since the last one. The new model takes over only if it beats both the old model and no change on the last {compare_window} days.",
+      "link": "/monitoring"
+    },
+    "price_range": {
+      "title": "The price range",
+      "text": "The price range comes with the ensemble's forecast. The real price should land inside it {range_level} of the time, so it is expected to miss now and then.",
+      "link": "/forecasts"
+    },
+    "backtest": {
+      "title": "Live and backtest",
+      "text": "A live forecast was saved before the real price was known. A backtest was filled in later, as if it had been made on that day. Forecasts made before {live_since} are backtests.",
+      "link": "/track-record"
+    },
+    "luck": {
+      "title": "Skill or luck?",
+      "text": "Each forecast covers {horizon} trading days, so forecasts made on neighbouring days overlap and are not separate proof. The 95% interval allows for this. When it includes zero, the difference could be luck.",
+      "link": "/track-record"
+    },
+    "average_miss": {
+      "title": "Average miss",
+      "text": "A miss is the distance between a forecast and the real price, in US dollars. The average miss is the mean over all settled forecasts. Smaller is better.",
+      "link": "/track-record"
+    },
+    "data": {
+      "title": "The data",
+      "text": "The prices are COMEX gold futures in US dollars per ounce, from Yahoo Finance. The dollar index and interest rates come from FRED. They are not jewellery or shop prices. A daily run adds the newest close.",
+      "link": "/forecasts"
+    },
+    "limits": {
+      "title": "Limits",
+      "text": "The forecasts go only {horizon} trading days ahead and cover only gold. The models do not know the news. {long_run} This is a learning project and not investment advice.",
+      "link": "/track-record"
+    }
+  },
+  "inputs": {
+    "ret_1d": "gold's change over a day",
+    "ret_5d": "gold's change over a week",
+    "ret_20d": "gold's change over a month",
+    "inr_chg": "the rupee's daily change",
+    "dollar_chg": "the dollar's daily change",
+    "yield_chg": "the daily change in the 10-year yield",
+    "real_yield_chg": "the daily change in the real yield",
+    "real_yield": "the real yield",
+    "vol_20d": "how much gold moves from day to day",
+    "ma_gap": "gold's distance from its average",
+    "dollar_5d": "the dollar's change over a week",
+    "ry_5d": "the real yield's change over a week"
+  }
+}

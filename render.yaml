@@ -25,6 +25,7 @@ services:
     buildFilter:
       paths:
         - frontend/**      # do not spend free build minutes on other changes
+        - evaluation/results.json   # the long-run results on Track record
     envVars:
       - key: NODE_VERSION
         value: "22"
