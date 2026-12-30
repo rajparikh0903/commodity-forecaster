@@ -8,7 +8,7 @@ const apiTarget = process.env.API_TARGET ?? "https://commodity-forecaster-api.on
 export default defineConfig({
   plugins: [react()],
   server: {
-    fs: { allow: [".", "../evaluation/results.json"] },   // the long-run results sit outside this folder
+    fs: { allow: [".", "../evaluation/results.json", "../api/assistant/suggested.json"] },   // shared with the Python side
     proxy: { "/api": { target: apiTarget, changeOrigin: true, rewrite: path => path.replace(/^\/api/, "") } }
   },
   test: {

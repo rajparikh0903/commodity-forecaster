@@ -14,3 +14,7 @@ Every failure found while testing, and what was done about it. "Page" means the 
 | 8 | S9 | The pretend crash replaced a property that the browser provides in another way, so nothing crashed. | The pretend crash now replaces the right one. | Test | Passes |
 | 9 | D5, refused by the API | Playwright adds the permission header by itself, so the page was not refused. | The pretend API now names another address. | Test | Passes |
 | 10 | U3 | The accessibility tool downloads the font style sheets a second time and warned that it could not. | That download is switched off. All rules, contrast included, still run. | Test | Passes |
+| 11 | U3, Ask panel at 375px | An `aside` may not have the role of a dialog. | The panel is a `section`, which may have either role. | Page | Passes |
+| 12 | S1 | The approved page has no Ask button, so the layouts differed. | They are compared with the assistant switched off. On phones the button no longer makes the bar taller. | Test and page | Passes |
+| 13 | Ask panel, a long question | The test left three spaces in the box, so 297 letters were sent. | The test clears the box first. | Test | Passes |
+| 14 | Ask panel, a failed request | The text is there twice: once to read and once for screen readers. | The test looks for the whole visible sentence. | Test | Passes |

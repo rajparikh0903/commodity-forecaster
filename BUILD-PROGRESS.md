@@ -5,7 +5,7 @@ Read this file first. It is updated in every commit so that work can continue fr
 | | Plan | Branch | Based on | State |
 |---|---|---|---|---|
 | 1 | `docs/frontend-plan.md` | `build/1-dashboard` | `origin/frontend` | Built and tested. Not pushed (see Blocked) |
-| 2 | `docs/genai-assistant-plan.md` | `build/2-assistant` | finished branch 1 | In progress, step 2 of 6 done |
+| 2 | `docs/genai-assistant-plan.md` | `build/2-assistant` | finished branch 1 | In progress, step 3 of 6 done |
 | 3 | `docs/more-commodities-plan.md` | `build/3-commodities` | finished branch 2 | Not started |
 | 3b | Silver switch-on (`trial: true`) | `build/4-silver-switch-on` | finished branch 3 | Not started |
 
@@ -20,7 +20,7 @@ Read this file first. It is updated in every commit so that work can continue fr
 
 ## Now
 
-Plan 2, step 3: the version without AI, and the panel.
+Plan 2, step 4: the AI part, tested with a fake AI. After that, score the version without AI once on the hidden questions.
 
 ## Plan 1, dashboard: what was done
 
@@ -55,6 +55,7 @@ Not tested: the live API and the real General Sans font (both hosts are blocked 
 |---|---|
 | 1. Free-only test and missing results | `configs/free_only.yaml` with `tests/test_free_only.py` (12 kinds of paid or unlisted item are caught on purpose), `evaluation/results.json`, tables `retrain_result` and `drift_detail`, `scripts/copy_old_results.py`, `scripts/sync.py backup` |
 | 2. Statistics and lookups | `api/stats.py`, `api/assistant/lookups.py`. Every figure is compared with separate SQL on an invented database, and the statistics with `tests/fixtures/track_record.json`, whose expected values come from pandas and SciPy. The dashboard's tests read the same file. |
+| 3. No-AI version and panel | `POST /assistant/ask`, `GET /assistant/status`, the Ask panel on all three screens. All 60 practice questions pass. Works by keyboard, at 320 to 1920px and without accessibility errors. |
 
 Choices made:
 
@@ -63,6 +64,11 @@ Choices made:
 - The copy job works out the data day of an old retrain from MLflow's `train_end`, the reverse of what `challenger.py` does. A test checks that both give the same day.
 
 - The first live day (`LIVE_SINCE`) moved to `common.py`. A dashboard test compares its copy with it.
+- **The question set was written and committed before any answering code**, so the hidden questions could not be shaped by it. The same author wrote both, though. One thing changed in `hidden.yaml` afterwards: the SQL behind h17, which took the first of two checks on 21 December instead of the last. The questions are as first written.
+- The page compares the dates itself, so it does not send its own data date (the plan's `data_until` in the request).
+- `cannot_know` is an eleventh topic in the log, beside the plan's ten.
+- With the panel open, windows between 961 and 1344px hide the list of forecasts, so that the open forecast keeps enough room.
+- **Three fixed lines need the owner's approval** (`api/assistant/language.py`). Each should say "The answer is in simple English": Hindi "जवाब आसान अंग्रेज़ी में है।", Gujarati "જવાબ સરળ અંગ્રેજીમાં છે." and Hinglish "Jawab simple English mein hai."
 - The dashboard's long-run table is now built from `evaluation/results.json`.
 
 Faults the new tests found, now fixed: `monte_carlo.py` could not save its result (a NumPy number), and `check_drift.py` failed when `create_log.py` had not run first.

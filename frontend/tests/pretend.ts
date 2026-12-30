@@ -32,16 +32,27 @@ export const MONITORING = {
   range: { scored: 8, inside: 7 }
 };
 
-export interface PretendApi { history: Answer; forecast: Answer; monitoring: Answer }
+// TEST DATA: one answer of the assistant.
+export const assistantAnswer = (change: object = {}) => ({
+  status: "answered", source: "fixed", opening: null, note: null, data_until: "2026-12-29",
+  answer: "LightGBM is ahead, but it could be luck. LightGBM's average miss of $86.96 compares with $101.75 for assuming no change.",
+  evidence: [{ title: "Track record, 1 September 2026 to 21 December 2026", link: "/track-record", facts: [{ label: "LightGBM average miss", value: "$86.96" }, { label: "No change average miss", value: "$101.75" }] }],
+  ...change
+});
+const PREFLIGHT = { ...HEADERS, "access-control-allow-headers": "content-type", "access-control-allow-methods": "POST" };
+
+export interface PretendApi { history: Answer; forecast: Answer; monitoring: Answer; "assistant/status": Answer; "assistant/ask": Answer }
 export const NOW = new Date("2026-12-30T15:00:00Z");
 
 export async function pretend(page: Page, answers: Partial<PretendApi> = {}) {
-  const api: PretendApi = { history: json(historyRows()), forecast: json(newestForecast()), monitoring: json(MONITORING), ...answers };
+  const api: PretendApi = { history: json(historyRows()), forecast: json(newestForecast()), monitoring: json(MONITORING),
+    "assistant/status": json({ enabled: true, ai: false }), "assistant/ask": json(assistantAnswer()), ...answers };
   await page.clock.setFixedTime(NOW);
   // No test depends on the internet, so the fonts fall back to the machine's own.
   await page.route(/fontshare\.com|googleapis\.com|gstatic\.com/, route => route.fulfill({ status: 200, headers: HEADERS, contentType: "text/css", body: "" }));
   await page.route(`${API}/**`, route => {
     const name = new URL(route.request().url()).pathname.slice(1) as keyof PretendApi;
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 200, headers: PREFLIGHT });
     return api[name](route);
   });
   return api;

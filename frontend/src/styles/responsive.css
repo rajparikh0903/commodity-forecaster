@@ -11,12 +11,18 @@
   .sheet { padding-left: var(--space-lg); }
   .scale tr { grid-template-columns: 132px minmax(0, 1fr) 84px 112px; column-gap: var(--space-sm); }
 }
+/* Too narrow for the list, the forecast and the Ask panel together, so the list gives way while the panel is open. */
+@media (min-width: 60.001rem) and (max-width: 84rem) {
+  .page.is-asking .screen:not(.is-single) { grid-template-columns: minmax(0, 1fr); }
+  .page.is-asking .sheet { padding-left: 0; }
+  .page.is-asking .ledger { display: none; }
+}
 /* One column: the open forecast first, the list under it. */
 @media (max-width: 60rem) {
   :root { --bar-height: 0px; }
   .top-bar { position: static; border-bottom: 0; }
   .top-bar > div { flex-wrap: wrap; gap: 0; padding-top: var(--space-md); }
-  .wordmark, .screens, .data-state { flex-basis: 100%; }
+  .screens, .data-state { flex-basis: 100%; }
   .screens { min-height: 48px; border-bottom: var(--rule-hair) solid var(--color-rule-2); }
   .data-state { justify-content: space-between; margin: 0; padding-top: var(--space-sm); font-size: var(--text-xs); }
   .screen { grid-template-columns: minmax(0, 1fr); }
@@ -24,6 +30,10 @@
   .ledger { position: static; height: auto; border-right: 0; border-top: var(--rule-hair) solid var(--color-rule-2); }
   .ledger-head { padding-right: 0; }
   .ledger-list { overflow: visible; padding-right: 0; }
+  .wordmark { flex: 1 1 auto; order: -2; }
+  .ask-button { order: -1; margin-block: -10px; }   /* the bar keeps its approved height */
+  .ask-panel { inset: 0; width: auto; border-left: 0; padding: var(--space-md) var(--gutter); }
+  .page.is-asking > :not(.top-bar, .skip-link) { margin-right: auto; }
 }
 @media (max-width: 40rem) {
   :root { --gutter: 16px; --text-3xl: 1.728rem; --text-lg: 1.0625rem; }

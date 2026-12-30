@@ -2,14 +2,17 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Page } from "@playwright/test";
 import { SAVED_HISTORY } from "../src/data/savedHistory.ts";
-import { expect, live, pretend, test } from "./pretend.ts";
+import { expect, json, live, pretend, test } from "./pretend.ts";
+
+// The page was approved before the assistant existed, so the two are compared with the assistant switched off.
+const NO_ASSISTANT = { "assistant/status": json({ enabled: false, ai: false }) };
 
 const approvedHtml = readFileSync(resolve(import.meta.dirname, "../forecasts-page.html"), "utf8");
 
 /** Opens the approved page, with the same clock and the same answers, in a second tab. */
 async function approvedPage(page: Page) {
   const other = await page.context().newPage();
-  await pretend(other);
+  await pretend(other, NO_ASSISTANT);
   await other.route("http://approved.test/", route => route.fulfill({ contentType: "text/html", body: approvedHtml }));
   await other.goto("http://approved.test/");
   await live(other);
@@ -28,7 +31,7 @@ const texts = (page: Page) => page.evaluate(() => {
 
 test("S1 text, numbers and marks match the approved page for all 83 forecasts", async ({ page }) => {
   test.setTimeout(120_000);
-  await pretend(page);
+  await pretend(page, NO_ASSISTANT);
   await page.goto("/forecasts");
   await live(page);
   await expect(page.locator(".is-range")).toHaveCount(2);
@@ -48,7 +51,7 @@ test("S1 text, numbers and marks match the approved page for all 83 forecasts", 
 for (const width of [320, 375, 768, 1024, 1440, 1920]) {
   test(`S1 layout matches the approved page at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await pretend(page);
+    await pretend(page, NO_ASSISTANT);
     const approved = await approvedPage(page);
     await approved.setViewportSize({ width, height: 900 });
     for (const made of ["2026-12-29", "2026-12-21", "2026-09-01"]) {

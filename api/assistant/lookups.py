@@ -204,7 +204,7 @@ def get_track_record(show="all", start=None, end=None, commodity=COMMODITY):
     months = stats.monthly_misses(settled)[-MAX_ROWS:]
     constant = calls["constant"]
     return {
-        "lookup": "get_track_record", **about(commodity, forecasts), "show": show,
+        "lookup": "get_track_record", **about(commodity, forecasts), "show": show, "part": bool(start or end),
         "first_made_on": settled[0]["made_on"], "last_made_on": settled[-1]["made_on"],
         "settled_forecasts": misses["count"], **split(settled),
         "lgbm_average_miss_usd": stats.cents(misses["lgbm"]), "no_change_average_miss_usd": stats.cents(misses["naive"]),

@@ -130,9 +130,19 @@ def test_no_setting_allows_no_address():
         assert ALLOWED not in client.get("/", headers={"origin": address}).headers
 
 
-def test_writing_is_never_allowed():
+def test_writing_is_allowed_only_for_questions():
+    """A2: a page may send a question, which changes nothing in the database. Nothing else."""
     api = small_app(HOME)
     for method in ("POST", "PUT", "DELETE", "PATCH"):
         asked = api.options("/x", headers={"origin": HOME, "access-control-request-method": method})
         assert asked.status_code == 400
         assert client.request(method, "/history").status_code == 405
+        asked = client.options("/assistant/ask", headers={"origin": HOME, "access-control-request-method": method})
+        assert ALLOWED not in asked.headers                 # this app allows no address
+    api.app.post("/assistant/ask")(lambda: "ok")
+    for method, code in [("POST", 200), ("GET", 400), ("DELETE", 400)]:
+        asked = api.options("/assistant/ask", headers={"origin": HOME, "access-control-request-method": method,
+                                                       "access-control-request-headers": "content-type"})
+        assert asked.status_code == code
+    assert api.options("/assistant/ask", headers={"origin": "https://other.example",
+                                                  "access-control-request-method": "POST"}).status_code == 400

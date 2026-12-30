@@ -1,0 +1,5 @@
+{
+  "forecasts": ["What is the newest forecast?", "Was this forecast right?", "How sure is the model?"],
+  "track-record": ["Is LightGBM any good?", "What was its biggest miss?", "Could this be luck?"],
+  "monitoring": ["Is anything wrong today?", "When will it retrain?", "What is drift?"]
+}

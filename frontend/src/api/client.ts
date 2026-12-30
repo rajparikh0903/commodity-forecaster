@@ -11,10 +11,14 @@ export class ApiError extends Error {
   }
 }
 
-export async function getJson(path: string, signal?: AbortSignal): Promise<unknown> {
+export const getJson = (path: string, signal?: AbortSignal) => request(path, signal);
+export const postJson = (path: string, body: unknown, signal?: AbortSignal) =>
+  request(path, signal, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
+async function request(path: string, signal?: AbortSignal, options: RequestInit = {}): Promise<unknown> {
   const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
   try {
-    const response = await fetch(API_BASE + path, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
+    const response = await fetch(API_BASE + path, { ...options, signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
     if (!response.ok) throw new ApiError(`The API answered with error ${response.status}.`, response.status);
     return await response.json() as unknown;
   } catch (error) {

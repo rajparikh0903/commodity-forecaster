@@ -41,9 +41,10 @@ The tests run on a fixed date, 30 December 2026. Bugs found so far are in [TEST-
 |---|---|
 | `src/domain/` | Dates, statistics and sentences. It never imports React. |
 | `src/api/` | Fetches data and leaves out anything unusable |
-| `src/data/` | Dated copies: the saved forecasts and the README's test results |
+| `src/data/` | The dated copy of the forecasts, and the long-run results from `evaluation/results.json` |
 | `src/components/` | Parts shared by the screens |
 | `src/screens/` | The three screens |
+| `src/assistant/` | The Ask panel. Its suggested questions are in `api/assistant/suggested.json`. |
 | `src/styles/` | The approved page's CSS, split into files |
 
 To build for another API address, set `VITE_API_BASE` before `npm run build`.

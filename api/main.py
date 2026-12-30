@@ -1,4 +1,4 @@
-"""Read-only API over the forecast database.
+"""Read-only API over the forecast database, with an assistant that answers questions about it.
 
 Run from the project folder:  uvicorn api.main:app
 """
@@ -11,18 +11,32 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 
 from api import db
+from api.assistant import routes
 from api.db import has_table, query
 from common import COMMODITY, HORIZON
 
 STALE_AFTER_DAYS = 5   # covers a long weekend with a holiday
 
 app = FastAPI(title="Commodity Forecaster API")
+app.include_router(routes.router)
+
+
+class DashboardAccess:
+    """Pages on the allowed addresses may read everything, and send questions to one address only."""
+
+    def __init__(self, app, origins):
+        self.read = CORSMiddleware(app, allow_origins=origins, allow_methods=["GET"])
+        self.ask = CORSMiddleware(app, allow_origins=origins, allow_methods=["POST"], allow_headers=["content-type"])
+
+    async def __call__(self, scope, receive, send):
+        chosen = self.ask if scope.get("path") == routes.ASK else self.read
+        await chosen(scope, receive, send)
 
 
 def allow_dashboard(app, addresses):
     """Let web pages on these addresses (separated by commas) read the API. Empty means none."""
     origins = [a.strip().rstrip("/") for a in addresses.split(",") if a.strip()]
-    app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET"])
+    app.add_middleware(DashboardAccess, origins=origins)
 
 
 allow_dashboard(app, os.getenv("ALLOWED_ORIGINS", ""))

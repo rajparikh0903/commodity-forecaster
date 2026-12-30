@@ -36,7 +36,7 @@
 - {id: p20, group: monitoring, ask: "When will it retrain?", count: ["SELECT 20 - COUNT(*) FROM gold_daily WHERE date > (SELECT MAX(data_day) FROM retrain_log)"]}
 - {id: p21, group: monitoring, ask: "Which inputs have drifted?", says: [["the dollar's daily change"]]}
 - {id: p22, group: monitoring, ask: "How often did the price land inside the 80% range?", count: ["SELECT COUNT(*) FROM forecast_range WHERE inside", "SELECT COUNT(inside) FROM forecast_range"]}
-- {id: p23, group: monitoring, ask: "What was the error check like on 21 December?", percent: ["SELECT lgbm_mape FROM monitor_log WHERE checked_on='2026-12-21'"], says: [["worse than no change", "larger than"]]}
+- {id: p23, group: monitoring, ask: "What was the error check like on 21 December?", percent: ["SELECT lgbm_mape FROM monitor_log WHERE checked_on='2026-12-21' ORDER BY rowid DESC LIMIT 1"], says: [["worse than no change", "larger than"]]}
 
 # --- how it works: 5 ---
 - {id: p24, group: how_it_works, ask: "What is drift?", says: [["no longer look like"]]}

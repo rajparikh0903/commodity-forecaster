@@ -2,6 +2,7 @@ import { Link, NavLink, useLocation } from "react-router";
 import { useForecastData, useMonitoring } from "../api/queries.ts";
 import { addDays, newYorkToday, previousSession, sessionsBetween } from "../domain/calendar.ts";
 import { count, shortDate } from "../domain/format.ts";
+import type { ReactNode } from "react";
 import { Button } from "./Button.tsx";
 
 const SCREENS = [
@@ -44,7 +45,7 @@ function MonitoringState() {
   );
 }
 
-export function TopBar() {
+export function TopBar({ children }: { children?: ReactNode }) {
   const { pathname } = useLocation();
   return (
     <header className="top-bar">
@@ -54,6 +55,7 @@ export function TopBar() {
           {SCREENS.map(screen => <NavLink key={screen.path} to={screen.path}>{screen.label}</NavLink>)}
         </nav>
         {pathname.startsWith("/monitoring") ? <MonitoringState /> : <ForecastState />}
+        {children}
       </div>
     </header>
   );

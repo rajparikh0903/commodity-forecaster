@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { SAVED_HISTORY } from "../data/savedHistory.ts";
 import { buildDataset } from "../domain/dataset.ts";
+import { readAnswer } from "./assistant.ts";
 import { getJson } from "./client.ts";
 import { rangeFromApi, withRange } from "./forecast.ts";
 import { checkNotOlder, recordsFromApi } from "./history.ts";
@@ -107,4 +108,20 @@ describe("requests", () => {
     answer(() => Promise.reject(new DOMException("late", "TimeoutError")));
     await expect(getJson("/x")).rejects.toThrow("took too long");
   });
+});
+
+const goodAnswer = { status: "answered", source: "fixed", opening: null, note: null, answer: "Text.", data_until: "2026-12-29", evidence: [{ title: "Card", link: "/forecasts", facts: [{ label: "Miss", value: "$1.00" }] }] };
+
+test("an answer from the assistant is read", () => {
+  expect(readAnswer(goodAnswer)).toEqual({ status: "answered", source: "fixed", opening: null, note: null, answer: "Text.", dataUntil: "2026-12-29", evidence: goodAnswer.evidence });
+});
+
+test.each([null, "text", [], {}, { ...goodAnswer, answer: "" }, { ...goodAnswer, answer: 5 }, { ...goodAnswer, status: "great" }])("an unusable answer is refused: %j", body => {
+  expect(() => readAnswer(body)).toThrow("could not be read");
+});
+
+test("odd details of an answer are dropped", () => {
+  const odd = readAnswer({ ...goodAnswer, source: "other", opening: { lang: "hi" }, note: 5, data_until: "yesterday", evidence: [null, { title: "No link" }, { title: "Out", link: "https://evil.example", facts: [] }, { title: "Odd facts", link: "/monitoring", facts: "none" }] });
+  expect(odd).toMatchObject({ source: "fixed", opening: null, note: null, dataUntil: null, evidence: [{ title: "Odd facts", link: "/monitoring", facts: [] }] });
+  expect(readAnswer({ ...goodAnswer, evidence: "none" }).evidence).toEqual([]);
 });

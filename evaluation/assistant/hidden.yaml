@@ -24,7 +24,7 @@
 - {id: h14, group: monitoring, ask: "Is the model healthy?", says: [["drift"]]}
 - {id: h15, group: monitoring, ask: "Did the last update to the model help?", says: [["did not take over", "old model stayed", "kept"]]}
 - {id: h16, group: monitoring, ask: "How long until a new model can be trained?", count: ["SELECT 20 - COUNT(*) FROM gold_daily WHERE date > (SELECT MAX(data_day) FROM retrain_log)"]}
-- {id: h17, group: monitoring, ask: "Were there any problems on 21 December?", says: [["error"]], percent: ["SELECT lgbm_mape FROM monitor_log WHERE checked_on='2026-12-21'"]}
+- {id: h17, group: monitoring, ask: "Were there any problems on 21 December?", says: [["error"]], percent: ["SELECT lgbm_mape FROM monitor_log WHERE checked_on='2026-12-21' ORDER BY rowid DESC LIMIT 1"]}
 
 # --- how it works: 3 ---
 - {id: h18, group: how_it_works, ask: "What does 'no change' mean here?", says: [["cost the same", "same price"]]}
