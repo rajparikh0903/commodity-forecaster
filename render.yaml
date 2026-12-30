@@ -1,4 +1,6 @@
 # Render reads this file when you create a "Blueprint" from the repository.
+# Everything here is free. Keep no payment card on the Render account: with a card,
+# traffic above the free allowance is charged; without one, the services only pause.
 services:
   - type: web
     name: commodity-forecaster-api
@@ -12,3 +14,21 @@ services:
         value: rajparikh/commodity-data
       - key: HF_TOKEN
         sync: false        # Render asks you for it; never write it here
+      - key: ALLOWED_ORIGINS   # web pages that may read the API; must be the dashboard's address
+        value: https://commodity-forecaster-dashboard.onrender.com
+
+  - type: web
+    name: commodity-forecaster-dashboard
+    runtime: static        # static sites are free
+    buildCommand: cd frontend && npm ci --include=dev && npm run build
+    staticPublishPath: ./frontend/dist
+    buildFilter:
+      paths:
+        - frontend/**      # do not spend free build minutes on other changes
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+    routes:                # without this, opening /monitoring directly fails
+      - type: rewrite
+        source: /*
+        destination: /index.html

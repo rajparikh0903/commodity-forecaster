@@ -14,7 +14,7 @@ It currently forecasts the **gold** price 5 trading days ahead. Support for more
 5. **Retrain**: when error or drift crosses a threshold, a new challenger model is trained, at most once every 20 trading days. When the flow runs in GitHub Actions with `GITHUB_TOKEN` set, an alarm also opens a GitHub issue.
 6. **Promote**: the challenger replaces the champion in the MLflow registry only if it beats both the champion and the naive forecast on days neither model trained on.
 
-A small API serves the forecasts. A dashboard is planned (see the roadmap).
+A small API serves the forecasts, and a dashboard shows them on three screens: the forecasts, the track record and the monitoring.
 
 ## Folders, in simple words
 
@@ -34,7 +34,7 @@ A small API serves the forecasts. A dashboard is planned (see the roadmap).
 | `registry/` | A helper to set the champion version by hand. |
 | `pipelines/` | The Prefect flow that runs the whole daily loop. |
 | `api/` | FastAPI app that serves forecasts and history. |
-| `frontend/` | Planned: React + TypeScript dashboard. |
+| `frontend/` | React and TypeScript dashboard. See [frontend/README.md](frontend/README.md). |
 | `docker/` | Dockerfile and docker-compose for the API. |
 | `tests/` | pytest tests, also run by GitHub Actions on each push. |
 | `common.py` | The commodity name, forecast horizon, feature list and file paths. |
@@ -174,12 +174,35 @@ Then open http://localhost:8000/docs to try it.
 | `/health` | Date of the newest forecast, marked `stale` if older than 5 days. |
 | `/forecast` | The newest forecast from each model, and the ensemble's price range. |
 | `/history` | Past forecasts and their errors. Accepts `limit` and `model`. |
+| `/monitoring` | The daily error and drift checks, the last retrain, and how often the price range held. |
+
+Web pages may read the API only from the addresses in the `ALLOWED_ORIGINS` setting, separated by commas. Without it, none may.
 
 To run it in Docker instead, see [docker/README.md](docker/README.md).
 
-### Deploying on Render
+## Dashboard
 
-`render.yaml` describes the service. In Render, choose **New > Blueprint**, pick this repository and enter `HF_TOKEN` when asked (a read-only Hugging Face token). The API then reads the data saved by the daily run and checks for newer data once an hour.
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+| Screen | Question it answers |
+|---|---|
+| Forecasts | What does each model expect, and was it right? |
+| Track record | Is the model better than assuming no change? |
+| Monitoring | Is the system healthy, and will it retrain? |
+
+It shows a saved copy of the forecasts straight away and swaps in live data when the API answers.
+
+## Deploying on Render
+
+`render.yaml` describes both services, the API and the dashboard. In Render, choose **New > Blueprint**, pick this repository and enter `HF_TOKEN` when asked (a read-only Hugging Face token). The API then reads the data saved by the daily run and checks for newer data once an hour.
+
+- If Render gives the dashboard another address than `https://commodity-forecaster-dashboard.onrender.com`, put that address in the API's `ALLOWED_ORIGINS`.
+- If the API gets another address than `https://commodity-forecaster-api.onrender.com`, set `VITE_API_BASE` to it on the dashboard and build again.
+- Both are free: 750 hours, 5 GB of traffic and 500 build minutes a month, shared. Keep **no payment card** on the account. With a card, extra traffic is charged; without one, the services pause until the next month.
 
 ## Tests
 
@@ -187,7 +210,7 @@ To run it in Docker instead, see [docker/README.md](docker/README.md).
 pytest
 ```
 
-The tests use made-up prices in a temporary folder, so they need no internet or API key and do not touch your data.
+The tests use made-up prices in a temporary folder, so they need no internet or API key and do not touch your data. The dashboard has its own tests: `npm run check` in `frontend/`.
 
 ## Moving to another machine
 
@@ -214,7 +237,8 @@ This carries the data, the database and the models, and fixes the folder paths s
 - [ ] Daily flow running in the cloud, with a message on failure or alarm
 
 ### Phase 7: dashboard and documentation
-- [ ] React + TypeScript dashboard, deployed
+- [x] React + TypeScript dashboard
+- [ ] Dashboard deployed
 - [ ] Architecture diagram, screenshots, results and limitations in this README
 
 ### Phase 8: more commodities

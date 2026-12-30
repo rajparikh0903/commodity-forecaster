@@ -4,7 +4,7 @@ Read this file first. It is updated in every commit so that work can continue fr
 
 | | Plan | Branch | Based on | State |
 |---|---|---|---|---|
-| 1 | `docs/frontend-plan.md` | `build/1-dashboard` | `origin/frontend` | In progress |
+| 1 | `docs/frontend-plan.md` | `build/1-dashboard` | `origin/frontend` | Built and tested. Not pushed (see Blocked) |
 | 2 | `docs/genai-assistant-plan.md` | `build/2-assistant` | finished branch 1 | Not started |
 | 3 | `docs/more-commodities-plan.md` | `build/3-commodities` | finished branch 2 | Not started |
 | 3b | Silver switch-on (`trial: true`) | `build/4-silver-switch-on` | finished branch 3 | Not started |
@@ -20,16 +20,37 @@ Read this file first. It is updated in every commit so that work can continue fr
 
 ## Now
 
-Plan 1, step 1 (setup).
+Plan 1 is finished. Next is plan 2, step 1.
 
-## Done
+## Plan 1, dashboard: what was done
 
-- Work branch created from `origin/frontend`.
+| Step | Result |
+|---|---|
+| 1. Setup | React 19.3, TypeScript 6.0, Vite 8.4, tests and code checks in `frontend/` |
+| 2. Forecasts | Text, numbers and marks equal the approved page for all 83 forecasts, and the layout does at 320, 375, 768, 1024, 1440 and 1920px. Both are compared by `frontend/tests/approved-page.spec.ts`. |
+| 3. API | `/monitoring` and `ALLOWED_ORIGINS` in `api/main.py`, 7 new tests |
+| 4. Track record | All figures equal a separate Python calculation (plain Python and SciPy): 86.96, 101.75, 14.79, -15.75 to +45.33, 55 and 57 of 78, the four months, 1.30% and 2.41% |
+| 5. Monitoring | Works with full, partly missing and empty logs, and when the API has no `/monitoring` |
+| 6. Release | `render.yaml`, README, and the frontend job in `.github/workflows/tests.yml` (own last commit) |
 
-## Next
+How it was verified:
 
-- Plan 1, step 1: create the React project, tests and code checks.
+- Full set three times in a row, all passing each time: 51 Python tests, 70 unit and component tests, 78 browser tests, code rules, types, build, free-only check (254 packages, all open source).
+- Screenshots looked at: all three screens at 375 and 1440px, full, empty and error, and the "not found" page. This found two flaws the tests had missed. See `frontend/TEST-LOG.md`.
+- The built page was run against the real API code with a temporary database, including the permission for the dashboard's address.
+
+Choices made:
+
+- The plan gives the interval (-$15.7 to $45.3) but not the method. It is the Diebold-Mariano test with the small-sample correction by Harvey, Leybourne and Newbold, which allows for overlapping forecasts.
+- Months on Track record go by the day the forecast was made. That is what gives the plan's figures.
+- The reason for missing live data is shown on the page. The approved page had it only in a tooltip, and the plan asks for a visible reason.
+- `src/data/savedHistory.ts` is the same dated copy that is already public in the approved page. No new price data was added.
+- Older design pages are ignored through `frontend/.gitignore`, because their names are not known here.
+
+Not tested: the live API and the real General Sans font (both hosts are blocked in this environment), and browsers other than Chrome.
 
 ## Blocked or left for the owner
 
-Nothing yet.
+- **Pushing to GitHub is refused (403)** on every branch: the Claude GitHub App is not installed for this repository. Until it is, commits exist only in the session and in the Git bundle sent there. No pull request can be opened before the push works.
+- Blocked hosts: `commodity-forecaster-api.onrender.com`, Yahoo, FRED, `api.groq.com`, `api.fontshare.com`.
+- Plan 1: merge, deploy on Render, check the dashboard's address matches `ALLOWED_ORIGINS`, then run `npm run real-api`.
