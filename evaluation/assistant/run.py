@@ -26,6 +26,8 @@ import tempfile
 import time
 from collections import Counter
 
+from dotenv import load_dotenv
+
 from api.assistant import ai, service
 from evaluation.assistant import frozen, marking
 
@@ -122,6 +124,7 @@ def main():
     parser.add_argument("--name", default="1", help="name of this run")
     parser.add_argument("--writer", choices=[ai.WRITER, ai.CHOOSER], default=ai.WRITER)
     args = parser.parse_args()
+    load_dotenv()               # reads GROQ_API_KEY from your .env file
     if args.ai and not ai.available():
         raise SystemExit("GROQ_API_KEY is not set, so the AI cannot be scored.")
     with tempfile.TemporaryDirectory() as folder:

@@ -16,6 +16,12 @@ services:
         sync: false        # Render asks you for it; never write it here
       - key: ALLOWED_ORIGINS   # web pages that may read the API; must be the dashboard's address
         value: https://commodity-forecaster-dashboard.onrender.com
+      - key: ASSISTANT_ENABLED # "false" hides the Ask button and answers no questions
+        value: "true"
+      - key: GROQ_API_KEY      # optional. Leave it empty and the assistant answers without AI.
+        sync: false            # from a free Groq account with no card; never write it here
+      - key: VISITOR_HEADER    # where Render puts the visitor's address; used for the limits per visitor
+        value: CF-Connecting-IP
 
   - type: web
     name: commodity-forecaster-dashboard

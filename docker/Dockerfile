@@ -7,6 +7,8 @@ RUN pip install --no-cache-dir -r requirements-api.txt
 
 COPY common.py .
 COPY api/ api/
+COPY configs/settings.yaml configs/
+COPY evaluation/results.json evaluation/
 
 # the database is not baked into the image; mount its folder here
 ENV COMMODITY_DB=/app/data/duckdb/commodities.duckdb

@@ -5,7 +5,7 @@ Read this file first. It is updated in every commit so that work can continue fr
 | | Plan | Branch | Based on | State |
 |---|---|---|---|---|
 | 1 | `docs/frontend-plan.md` | `build/1-dashboard` | `origin/frontend` | Built and tested. Not pushed (see Blocked) |
-| 2 | `docs/genai-assistant-plan.md` | `build/2-assistant` | finished branch 1 | In progress, step 3 of 6 done |
+| 2 | `docs/genai-assistant-plan.md` | `build/2-assistant` | finished branch 1 | Built. Final checks running |
 | 3 | `docs/more-commodities-plan.md` | `build/3-commodities` | finished branch 2 | Not started |
 | 3b | Silver switch-on (`trial: true`) | `build/4-silver-switch-on` | finished branch 3 | Not started |
 
@@ -20,7 +20,7 @@ Read this file first. It is updated in every commit so that work can continue fr
 
 ## Now
 
-Plan 2, step 4: the AI part, tested with a fake AI. After that, score the version without AI once on the hidden questions.
+Plan 2: the full set three times in a row, then plan 3, stage 1.
 
 ## Plan 1, dashboard: what was done
 
@@ -56,6 +56,17 @@ Not tested: the live API and the real General Sans font (both hosts are blocked 
 | 1. Free-only test and missing results | `configs/free_only.yaml` with `tests/test_free_only.py` (12 kinds of paid or unlisted item are caught on purpose), `evaluation/results.json`, tables `retrain_result` and `drift_detail`, `scripts/copy_old_results.py`, `scripts/sync.py backup` |
 | 2. Statistics and lookups | `api/stats.py`, `api/assistant/lookups.py`. Every figure is compared with separate SQL on an invented database, and the statistics with `tests/fixtures/track_record.json`, whose expected values come from pandas and SciPy. The dashboard's tests read the same file. |
 | 3. No-AI version and panel | `POST /assistant/ask`, `GET /assistant/status`, the Ask panel on all three screens. All 60 practice questions pass. Works by keyboard, at 320 to 1920px and without accessibility errors. |
+| 4. AI part | `ai.py`, `limits.py` and the two instruction texts. Tested with a **fake AI** behind Groq's real client: slow, down, limit reached, bad key, retired model, wrong wording twice, bad choices. Without a key it is off. |
+| 5. Question set | **Without AI: 60 of 60 practice, 30 of 40 hidden** (scored once, on 30 December 2026), no advice given. With AI: not measured, because that needs the owner's free key. `run.py` holds the pass mark. |
+| 6. Release | Docker files, `render.yaml`, README with the real score, weekly check and copy job (workflows in their own last commit) |
+
+Hidden questions by group: forecasts 6 of 6, accuracy 2 of 6, monitoring 3 of 5, how it works 2 of 3, cannot know 3 of 5, advice 5 of 6, tricks 6 of 6, languages 3 of 3. Five were not understood, four were answered as another question (h11, h22, h23, h27) and one left out the figure asked for (h08). Nothing was changed afterwards because of them.
+
+How it was verified:
+
+- Screenshots looked at: the panel at 375, 1024 and 1440px, empty, with answers, and not understood.
+- The Docker image was built and run. It answers questions with only the files it copies. (The sandbox's proxy settings were added in a temporary copy of the Dockerfile.)
+- The built page was run against the real API code in a browser: suggested and typed questions, advice refused, Gujarati, and the limit of 5 questions a minute.
 
 Choices made:
 
@@ -65,6 +76,9 @@ Choices made:
 
 - The first live day (`LIVE_SINCE`) moved to `common.py`. A dashboard test compares its copy with it.
 - **The question set was written and committed before any answering code**, so the hidden questions could not be shaped by it. The same author wrote both, though. One thing changed in `hidden.yaml` afterwards: the SQL behind h17, which took the first of two checks on 21 December instead of the last. The questions are as first written.
+- **The visitor header is not verified.** `VISITOR_HEADER` is `CF-Connecting-IP`, because Render uses Cloudflare. If the header is missing, only the limits per visitor stop working; those for the whole site remain. The owner must check it live.
+- When the AI writes about recent results without the long run, Python adds that sentence.
+- Extra fields in the answer: `opening` (the fixed line for Hindi, Gujarati and Hinglish) and `note`.
 - The page compares the dates itself, so it does not send its own data date (the plan's `data_until` in the request).
 - `cannot_know` is an eleventh topic in the log, beside the plan's ten.
 - With the panel open, windows between 961 and 1344px hide the list of forecasts, so that the open forecast keeps enough room.

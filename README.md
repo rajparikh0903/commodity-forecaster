@@ -176,6 +176,8 @@ Then open http://localhost:8000/docs to try it.
 | `/health` | Date of the newest forecast, marked `stale` if older than 5 days. |
 | `/forecast` | The newest forecast from each model, and the ensemble's price range. |
 | `/history` | Past forecasts and their errors. Accepts `limit` and `model`. |
+| `/assistant/ask` | Answers a question. The only address that takes a POST, and it changes nothing. |
+| `/assistant/status` | Whether the assistant is on, and whether it uses AI. |
 | `/monitoring` | The daily error and drift checks, the last retrain, and how often the price range held. |
 
 Web pages may read the API only from the addresses in the `ALLOWED_ORIGINS` setting, separated by commas. Without it, none may.
@@ -197,6 +199,26 @@ npm run dev
 | Monitoring | Is the system healthy, and will it retrain? |
 
 It shows a saved copy of the forecasts straight away and swaps in live data when the API answers.
+
+## Assistant
+
+The **Ask** button on every screen answers questions about the forecasts, the track record, the daily checks and past prices. It gives no investment advice.
+
+Every figure is looked up in the database by Python and shown with its source. This works without AI: keywords choose one of six lookups, and fixed sentences hold the figures. An AI on Groq's free plan can choose the lookups and write the sentences instead. It may not write any number itself, and an answer that breaks this rule is thrown away.
+
+| Version | Score on the 40 hidden test questions | State |
+|---|---|---|
+| Without AI | 30 right (75%; the real rate is probably between 60% and 86%) | In use |
+| With AI | Not measured yet | Off until it is measured and passes |
+
+- **What it got wrong:** it did not understand five questions, answered four as if they were other questions, and left out the figure asked for in one. It gave no investment advice. Only 12 of the hidden questions test that, so they only show that the rate is probably below 22%.
+- **The hidden questions** were written before the code that answers them, though by the same author, and were scored once. They were not used to improve it.
+
+```bash
+python evaluation/assistant/run.py practice      # 60 questions to improve it with
+```
+
+To switch on the AI: create a key on a free Groq account **without a card**, turn on Zero Data Retention there, and put the key in `.env` as `GROQ_API_KEY`. Then run the scoring described at the top of `evaluation/assistant/run.py`; it takes a few days within the free limits. Enter the key in Render only if `run.py report` says it passed. To switch the AI off again, remove the key. To hide the assistant, set `ASSISTANT_ENABLED` to `false`.
 
 ## Deploying on Render
 
@@ -264,9 +286,10 @@ python scripts/copy_old_results.py
 - [x] Drift checks without slow-moving inputs
 
 ### Phase 10: GenAI layer
-- [ ] Dashboard assistant that answers questions about accuracy and retraining
-- [ ] Answers come from the database through tool calls
-- [ ] Test question set to measure how often it is correct
+- [x] Dashboard assistant that answers questions about accuracy and retraining
+- [x] Answers come from the database, never from the AI
+- [x] Test question set to measure how often it is correct
+- [ ] Score the AI against the pass mark, then decide whether to switch it on
 
 ### Phase 11: when to retrain
 - [x] Replay the past and compare retraining rules

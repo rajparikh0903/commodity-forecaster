@@ -69,6 +69,7 @@ addresses:                # every outside address in the code, with why it costs
   api.fontshare.com: Free fonts, https://www.fontshare.com
   fonts.googleapis.com: Free and open fonts, https://developers.google.com/fonts/faq
   fonts.gstatic.com: The same
+  console.groq.com: Only a link in .env.example, to the page where a free key is made. The code never opens it.
   www.w3.org: The name of the SVG format. Nothing is requested from it.
 
 # Services reached through a package, so their address is not in the code.

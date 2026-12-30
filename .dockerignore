@@ -3,4 +3,6 @@
 !common.py
 !requirements-api.txt
 !api/
+!configs/settings.yaml
+!evaluation/results.json
 **/__pycache__
