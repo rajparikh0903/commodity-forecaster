@@ -3,6 +3,7 @@
 No internet, no API key and no real database are needed.
 """
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -51,6 +52,17 @@ def make_raw_data(folder):
                   "cpi": walk(250, 0.1)}, index=days).to_csv(folder / "fred.csv")
 
 
+def only_gold(configs):
+    """The tests say themselves when there is a second commodity, whatever runs live."""
+    settings = configs / "settings.yaml"
+    text, n = re.subn(r"(?m)^active_commodities:\n(  - \w+\n)+", "active_commodities:\n  - gold\n", settings.read_text(encoding="utf-8"))
+    assert n == 1
+    settings.write_text(text, encoding="utf-8")
+    for file in (configs / "commodities").glob("*.yaml"):
+        if file.stem != "gold":
+            file.unlink()
+
+
 def make_code(path):
     """The project's code without any data."""
     for name in CODE:
@@ -58,6 +70,7 @@ def make_code(path):
                         ignore=shutil.ignore_patterns("__pycache__", "reports"))
     for name in ("common.py", "commodities.py"):
         shutil.copy(ROOT / name, path)
+    only_gold(path / "configs")
     return Project(path)
 
 
