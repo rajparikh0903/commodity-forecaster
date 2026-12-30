@@ -4,7 +4,7 @@ Read this file first. It is updated in every commit so that work can continue fr
 
 | | Plan | Branch | Based on | State |
 |---|---|---|---|---|
-| 1 | `docs/frontend-plan.md` | `build/1-dashboard` | `origin/frontend` | Built and tested. Not pushed (see Blocked) |
+| 1 | `docs/frontend-plan.md` | `build/1-dashboard` | `origin/frontend` | Built, tested, pushed. [Draft pull request 2](https://github.com/rajparikh0903/commodity-forecaster/pull/2) |
 | 2 | `docs/genai-assistant-plan.md` | `build/2-assistant` | finished branch 1 | Built. Final checks running |
 | 3 | `docs/more-commodities-plan.md` | `build/3-commodities` | finished branch 2 | Not started |
 | 3b | Silver switch-on (`trial: true`) | `build/4-silver-switch-on` | finished branch 3 | Not started |
@@ -89,7 +89,7 @@ Faults the new tests found, now fixed: `monte_carlo.py` could not save its resul
 
 ## Blocked or left for the owner
 
-- **Pushing to GitHub is refused (403)** on every branch, last tried on 30 December 2026 at 19:35 UTC. GitHub's message: Claude has no access to this repository. Fix: install the app at https://github.com/apps/claude/installations/select_target and include this repository. Until then the commits exist only in the session and in the Git bundles sent to the owner, and no pull request can be opened.
+- Pushing works since 30 December 2026, about 19:45 UTC. Before that GitHub refused it (403).
 - Blocked hosts: `commodity-forecaster-api.onrender.com`, Yahoo, FRED, `api.groq.com`, `api.fontshare.com`.
 
 Plan 1:
@@ -105,17 +105,11 @@ Plan 2:
 4. On the live site, check the visitor header: ask six questions within a minute from one network. The sixth must be refused, and a phone on mobile data must still be answered.
 5. Optional, for AI: a free Groq account **without a card**, Zero Data Retention on, the key in `.env`, then the scoring in `evaluation/assistant/run.py` (at least 3 days). Only if `run.py report` passes, put the key in Render and in GitHub's secrets as `GROQ_API_KEY`.
 
-## Pull requests to open
+## Pull requests
 
 Drafts, to `main`, in this order. Each one contains the one before it, so merge them in order.
 
-### 1. `build/1-dashboard`: Dashboard with three screens
-
-> **Merge first.** Adds the dashboard in `frontend/` (Forecasts, Track record, Monitoring) as approved in `docs/frontend-plan.md`, `GET /monitoring`, and `ALLOWED_ORIGINS`, so only the dashboard's address may read the API from a browser. The ML pipeline is unchanged.
->
-> Tested: 51 Python, 70 unit and 78 browser tests, three times in a row. The layout is compared with the approved page at six widths. Not tested: the live API and the real font, because both were blocked.
->
-> After merging: create the services from `render.yaml`, check the dashboard's address in `ALLOWED_ORIGINS`, and run `npm run real-api`.
+1. `build/1-dashboard`: [pull request 2](https://github.com/rajparikh0903/commodity-forecaster/pull/2), open as a draft.
 
 ### 2. `build/2-assistant`: Assistant that answers from the database
 
