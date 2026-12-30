@@ -5,8 +5,8 @@ Read this file first. It is updated in every commit so that work can continue fr
 | | Plan | Branch | Based on | State |
 |---|---|---|---|---|
 | 1 | `docs/frontend-plan.md` | `build/1-dashboard` | `origin/frontend` | Built, tested, pushed. [Draft pull request 2](https://github.com/rajparikh0903/commodity-forecaster/pull/2) |
-| 2 | `docs/genai-assistant-plan.md` | `build/2-assistant` | finished branch 1 | Built. Final checks running |
-| 3 | `docs/more-commodities-plan.md` | `build/3-commodities` | finished branch 2 | Not started |
+| 2 | `docs/genai-assistant-plan.md` | `build/2-assistant` | finished branch 1 | Built, tested, pushed. [Draft pull request 3](https://github.com/rajparikh0903/commodity-forecaster/pull/3). AI scoring waits for the owner's key |
+| 3 | `docs/more-commodities-plan.md` | `build/3-commodities` | finished branch 2 | In progress, stage 1 of 7 |
 | 3b | Silver switch-on (`trial: true`) | `build/4-silver-switch-on` | finished branch 3 | Not started |
 
 ## Rules for whoever continues
@@ -20,7 +20,7 @@ Read this file first. It is updated in every commit so that work can continue fr
 
 ## Now
 
-Plan 2: the full set three times in a row, then plan 3, stage 1.
+Plan 3, stage 1: rename `gold_close` to `close` and `fetch_gold.py` to `fetch_prices.py`, then the gold check.
 
 ## Plan 1, dashboard: what was done
 
@@ -64,6 +64,8 @@ Hidden questions by group: forecasts 6 of 6, accuracy 2 of 6, monitoring 3 of 5,
 
 How it was verified:
 
+- Full set three times in a row, all passing each time: 378 Python, 84 unit and component, 98 browser tests, code rules, types, build and licences.
+- Compared with the plan section by section. Open: 10 real AI questions with measured tokens, the AI scores, and the live checks of step 6. All need the owner.
 - Screenshots looked at: the panel at 375, 1024 and 1440px, empty, with answers, and not understood.
 - The Docker image was built and run. It answers questions with only the files it copies. (The sandbox's proxy settings were added in a temporary copy of the Dockerfile.)
 - The built page was run against the real API code in a browser: suggested and typed questions, advice refused, Gujarati, and the limit of 5 questions a minute.
@@ -111,10 +113,4 @@ Drafts, to `main`, in this order. Each one contains the one before it, so merge 
 
 1. `build/1-dashboard`: [pull request 2](https://github.com/rajparikh0903/commodity-forecaster/pull/2), open as a draft.
 
-### 2. `build/2-assistant`: Assistant that answers from the database
-
-> **Merge second, after build/1-dashboard.** Adds the Ask panel and `POST /assistant/ask`. Every figure is looked up by Python. It works without any key and scores 30 of 40 on the hidden questions without AI. The AI part is written and tested with a fake AI only. It stays off until a key is entered, and its real score is not known.
->
-> Also adds the tables `retrain_result` and `drift_detail`, `evaluation/results.json`, a test that everything used is free, a weekly check and a one-time copy job.
->
-> The next daily run adds the two tables to the live database. No existing table changes. After that run, start "copy old results" once by hand.
+2. `build/2-assistant`: [pull request 3](https://github.com/rajparikh0903/commodity-forecaster/pull/3), open as a draft.
