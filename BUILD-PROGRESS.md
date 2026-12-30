@@ -7,7 +7,7 @@ Read this file first. It is updated in every commit so that work can continue fr
 | 1 | `docs/frontend-plan.md` | `build/1-dashboard` | `origin/frontend` | Built, tested, pushed. [Draft pull request 2](https://github.com/rajparikh0903/commodity-forecaster/pull/2) |
 | 2 | `docs/genai-assistant-plan.md` | `build/2-assistant` | finished branch 1 | Built, tested, pushed. [Draft pull request 3](https://github.com/rajparikh0903/commodity-forecaster/pull/3). AI scoring waits for the owner's key |
 | 3 | `docs/more-commodities-plan.md` | `build/3-commodities` | finished branch 2 | Built, tested, pushed. [Draft pull request 4](https://github.com/rajparikh0903/commodity-forecaster/pull/4). Live checks, silver's trial and making it public wait for the owner |
-| 3b | Silver switch-on (`trial: true`) | `build/4-silver-switch-on` | finished branch 3 | Built, tested with made-up prices. The trial itself waits for the owner |
+| 3b | Silver switch-on (`trial: true`) | `build/4-silver-switch-on` | finished branch 3 | Built, tested with made-up prices. [Draft pull request 5](https://github.com/rajparikh0903/commodity-forecaster/pull/5). The trial itself waits for the owner |
 
 ## Rules for whoever continues
 
@@ -20,7 +20,7 @@ Read this file first. It is updated in every commit so that work can continue fr
 
 ## Now
 
-`build/4-silver-switch-on`: the config commit, its checks and its draft pull request.
+Everything that can be done without the owner is done. The report and the owner's steps are at the end of this file.
 
 ## Plan 1, dashboard: what was done
 
@@ -126,44 +126,71 @@ How it was verified:
 
 Not tested: the live database, real prices, real GitHub issues, and the change to `daily.yml` in a real cloud run.
 
-## Blocked or left for the owner
+## Silver switch-on: what was checked
 
-- Pushing works since 30 December 2026, about 19:45 UTC. Before that GitHub refused it (403).
-- Blocked hosts: `commodity-forecaster-api.onrender.com`, Yahoo, FRED, `api.groq.com`, `api.fontshare.com`.
+- The commit changes config only, no Python.
+- Gold check with a made-up silver running beside gold for 8 daily runs: gold is identical, and silver filled every log.
+- Full set once with silver on: 511 Python, 85 unit and 98 browser tests, all passing.
 
-Plan 1:
+## Report
 
-1. Merge, and create the two services on Render from `render.yaml`. No payment card.
-2. Check that the dashboard's address is the one in `ALLOWED_ORIGINS`, then run `npm run real-api` in `frontend/`.
+### What works
 
-Plan 2:
+- **Dashboard:** forecasts, track record and monitoring, on phone and desktop, as in the approved page.
+- **Assistant:** answers questions about gold's forecasts from the database, without AI and without a key. It refuses investment advice.
+- **Several commodities:** a new one needs a config file, not new code. One that fails does not stop the others. Gold's forecasts are the same as before, to the last digit.
+- **Silver:** ready to run as a hidden trial.
+- **Cost:** nothing paid was added, and a test fails if something outside the approved free list is used.
 
-1. Read the three fixed lines in Hindi, Gujarati and Hinglish (see the choices above).
-2. Read the 40 hidden answers once: `python evaluation/assistant/run.py hidden --answers`.
-3. Merge. After the next daily run, start **copy old results** once: GitHub > Actions > copy old results > Run workflow. It saves a backup first.
-4. On the live site, check the visitor header: ask six questions within a minute from one network. The sixth must be refused, and a phone on mobile data must still be answered.
-5. Optional, for AI: a free Groq account **without a card**, Zero Data Retention on, the key in `.env`, then the scoring in `evaluation/assistant/run.py` (at least 3 days). Only if `run.py report` passes, put the key in Render and in GitHub's secrets as `GROQ_API_KEY`.
+### How each plan was checked
 
-Plan 3:
+| Plan | Tests, three times in a row, all passing | Also |
+|---|---|---|
+| 1. Dashboard | 51 Python, 70 unit, 78 browser | Compared with the approved page at six widths, screenshots looked at |
+| 2. Assistant | 378 Python, 84 unit, 98 browser | 40 hidden questions, scored once: **30 right** |
+| 3. Commodities | 511 Python, 85 unit, 98 browser | Old and new code compared on 8 daily runs, and the database change rehearsed with its undo |
 
-1. After plans 1 and 2 are merged and one daily run is green: download `state.zip` from the Hugging Face dataset page and keep it.
+Silver's branch had one full run, not three, because it changes config only.
+
+### Not tested, or not done
+
+- **Everything live.** Yahoo, FRED, the live API and Groq are blocked where this was built. Plan 3 was tested on made-up prices, never on the live database.
+- **Real AI answers.** The AI part was tested with a fake AI only, and stays off without a key.
+- **Silver's figures.** The new check could not be run on real silver prices. The figures in the README come from the plan.
+- **GitHub's own test runs** were still waiting in the queue when this was written. Look at them before merging.
+- The General Sans font was never seen, because its site is blocked too. Browsers other than Chrome were not tried.
+- The assistant got 10 of the 40 hidden questions wrong. It was not tuned on them afterwards, so the score stays honest.
+
+### Your steps, in order
+
+Each branch contains the ones before it, so keep this order.
+
+**1. Dashboard, [pull request 2](https://github.com/rajparikh0903/commodity-forecaster/pull/2)**
+
+1. Check that GitHub's tests are green, then merge.
+2. On Render, create what is missing from `render.yaml`. Do not add a payment card.
+3. Check that the dashboard's address is the one in `ALLOWED_ORIGINS`, then run `npm run real-api` in `frontend/`.
+
+**2. Assistant, [pull request 3](https://github.com/rajparikh0903/commodity-forecaster/pull/3)**
+
+1. Read the three fixed lines in Hindi, Gujarati and Hinglish in `api/assistant/language.py`, and the 40 hidden answers: `python evaluation/assistant/run.py hidden --answers`.
+2. Merge. After one green daily run, start **copy old results** once under Actions. It saves a backup first.
+3. On the live site, ask six questions within a minute. The sixth must be refused, and a phone on mobile data must still get answers.
+
+**3. Commodities, [pull request 4](https://github.com/rajparikh0903/commodity-forecaster/pull/4). This changes the live database at the next daily run.**
+
+1. Download `state.zip` from the Hugging Face dataset page and **keep it**.
 2. On `build/3-commodities`, run `python scripts/try_migration.py state.zip`. Merge only if it ends with "All rows matched".
-3. Merge, and start the daily run or wait for it. Gold's history must be the same as before, plus the new day.
+3. Merge, then start the daily run or wait for it. Gold's history must be the same as before, plus the new day.
 4. Close the old "Model alarm" issue by hand. New ones name the commodity.
 
-Silver:
+**4. Silver, [pull request 5](https://github.com/rajparikh0903/commodity-forecaster/pull/5). Only when step 3 is live on Render and its daily run was green.** The old API would show silver's price as gold's.
 
 1. On `build/4-silver-switch-on`, run `python evaluation/check_commodity.py --commodity silver`. The figures should be close to section 3 of the plan.
-2. Merge only when the new API is live on Render and a daily run with plan 3 was green. The old API would show silver's price as gold's.
-3. After 10 trading days: no failed run because of silver, a forecast and a range every day, and the first scored prices checked by hand. Then remove `trial: true` to make it public.
-4. When the live database has been in the new format for a while, the API's support for old databases can be removed.
+2. Merge, and let it run for 10 trading days.
+3. Check that no run failed because of silver, that every trading day has a forecast and a range, and compare the first scored prices by hand.
+4. Remove `trial: true` from `configs/commodities/silver.yaml` to make silver public.
 
-## Pull requests
+**Later, if you want AI answers:** a free Groq account **without a card**, Zero Data Retention on, and the key in `.env`. Then score it with `evaluation/assistant/run.py`, which takes at least 3 days under the free limit. Only if `run.py report` passes, put the key in Render and in GitHub's secrets as `GROQ_API_KEY`.
 
-Drafts, to `main`, in this order. Each one contains the one before it, so merge them in order.
-
-1. `build/1-dashboard`: [pull request 2](https://github.com/rajparikh0903/commodity-forecaster/pull/2), open as a draft.
-
-2. `build/2-assistant`: [pull request 3](https://github.com/rajparikh0903/commodity-forecaster/pull/3), open as a draft.
-
-3. `build/3-commodities`: [pull request 4](https://github.com/rajparikh0903/commodity-forecaster/pull/4), open as a draft. **Merging it changes the live database at the next daily run.** Do the plan 3 steps above first.
+**If something goes wrong after step 3:** the README's "The change of the database" explains how to go back without losing gold's new forecasts.
