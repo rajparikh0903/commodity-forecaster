@@ -1,10 +1,16 @@
 import shutil
 
 import duckdb
+import numpy as np
 import pandas as pd
 import pytest
+import yaml
 from conftest import make_code
+from sklearn.dummy import DummyRegressor
 
+from common import DRIFT_FEATURES, FEATURES
+from evaluation.retraining import History, fit_and_forecast
+from evaluation.walk_forward import make_lgbm
 from training.splits import train_before
 
 
@@ -84,6 +90,56 @@ def test_error_alarm_follows_the_threshold(project, error, alarm):
     assert ("Error alarm" in message) == alarm
 
 
+@pytest.mark.parametrize("shifted, share, alarm", [
+    (["real_yield", "vol_20d", "ma_gap"], 0, False),   # slow inputs are not checked
+    (DRIFT_FEATURES, 1, True),
+])
+def test_drift_check_ignores_the_slow_inputs(project, shifted, share, alarm):
+    prepare(project)
+    with duckdb.connect(project.db) as con:
+        df = con.execute("SELECT * FROM gold_features ORDER BY date").df()
+        for name in FEATURES:                          # the same pattern all year: no drift
+            df[name] = np.arange(len(df)) % 10.0
+        df.loc[df.index[-30:], shifted] += 100         # then a big jump in the last 30 days
+        con.execute("CREATE OR REPLACE TABLE gold_features AS SELECT * FROM df")
+
+    project.run("monitoring/check_drift.py")
+
+    assert one(project.db, "SELECT drift_share, drift_alarm FROM drift_log") == (share, alarm)
+
+
+def test_retrain_waits_20_trading_days_after_the_last_one(project):
+    prepare(project)
+    challenger = project.path / "training" / "challenger.py"
+    challenger.write_text("print('challenger ran')")       # the real one is tested below
+    with duckdb.connect(project.db) as con:
+        days = [d for d, in con.execute("SELECT date FROM gold_features ORDER BY date").fetchall()]
+        con.execute("CREATE TABLE monitor_log (checked_on DATE, lgbm_mape DOUBLE, "
+                    "naive_mape DOUBLE, error_alarm BOOLEAN)")
+        con.execute("CREATE TABLE drift_log (checked_on DATE, drift_share DOUBLE, drift_alarm BOOLEAN)")
+        con.execute("INSERT INTO drift_log VALUES (current_date, 0, false)")
+
+    def retrains(alarm, last_retrain=None):
+        with duckdb.connect(project.db) as con:
+            con.execute("INSERT INTO monitor_log VALUES (current_date, 1, 1, ?)", [alarm])
+            con.execute("DELETE FROM retrain_log")
+            if last_retrain:
+                con.execute("INSERT INTO retrain_log VALUES (?)", [last_retrain])
+        return "challenger ran" in project.run("monitoring/retrain_if_needed.py").stdout
+
+    assert not retrains(alarm=False)
+    assert retrains(alarm=True)                            # never retrained before
+    assert one(project.db, "SELECT MAX(data_day) FROM retrain_log") == (days[-1].date(),)
+    assert not retrains(alarm=True, last_retrain=days[-20])     # 19 trading days ago
+    assert retrains(alarm=True, last_retrain=days[-21])         # 20 trading days ago
+
+    challenger.write_text("raise SystemExit(1)")           # a failed run is tried again tomorrow
+    with duckdb.connect(project.db) as con:
+        con.execute("DELETE FROM retrain_log")
+    assert project.run("monitoring/retrain_if_needed.py", check=False).returncode != 0
+    assert one(project.db, "SELECT COUNT(*) FROM retrain_log") == (0,)
+
+
 def test_full_loop_then_move_to_another_folder(project, tmp_path_factory):
     prepare(project)
     project.run("training/train_lgbm.py")
@@ -94,6 +150,17 @@ def test_full_loop_then_move_to_another_folder(project, tmp_path_factory):
     result = project.run("training/challenger.py")
 
     assert "champion is version" in result.stdout
+    # the retraining experiment judges a new model the same way
+    with duckdb.connect(project.db, read_only=True) as con:
+        df = con.execute("SELECT * FROM gold_features ORDER BY date").df()
+    settings = yaml.safe_load((project.path / "configs" / "settings.yaml").read_text())
+    past = History(df, 2025, settings, DummyRegressor)
+    today = len(df) - 1
+    end = past.train_end(today, contest=True)
+    past.forecasts[end] = fit_and_forecast(df, make_lgbm, end)
+    new, naive = past.contest_errors(today, end)
+    assert f"'chall_mae': {new:.2f}".rstrip("0") in result.stdout
+    assert f"'naive_mae': {naive:.2f}".rstrip("0") in result.stdout
     assert one(project.db, "SELECT COUNT(*), COUNT(DISTINCT model) FROM prediction_log") == (2, 2)
 
     # pack, unpack somewhere else, delete the original, and forecast again

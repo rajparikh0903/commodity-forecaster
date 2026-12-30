@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # project folder
 
-from common import DB_PATH, FEATURES
+from common import DB_PATH, DRIFT_FEATURES
 import duckdb
 from evidently import Report
 from evidently.presets import DataDriftPreset
@@ -14,8 +14,8 @@ with open("configs/settings.yaml") as f:
 con = duckdb.connect(DB_PATH)
 df = con.execute("SELECT * FROM gold_features ORDER BY date").df()
 
-current   = df.tail(30)[FEATURES]              # last ~6 weeks
-reference = df.iloc[-280:-30][FEATURES]        # the year before that
+current   = df.tail(30)[DRIFT_FEATURES]        # last ~6 weeks
+reference = df.iloc[-280:-30][DRIFT_FEATURES]  # the year before that
 
 report = Report([DataDriftPreset()])
 result = report.run(current_data=current, reference_data=reference)

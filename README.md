@@ -10,7 +10,8 @@ It currently forecasts the **gold** price 5 trading days ahead. Support for more
    An ensemble (Extra Trees, kNN and half the average move) runs beside it on trial, with a price range that should hold 80% of the time.
 3. **Score**: when the real price arrives, the error is computed automatically.
 4. **Monitor**: rolling error and data drift (Evidently) are checked on every run.
-5. **Retrain**: when error or drift crosses a threshold, a new challenger model is trained. When the flow runs in GitHub Actions with `GITHUB_TOKEN` set, an alarm also opens a GitHub issue.
+   The drift check skips three slow inputs (real yield level, 20-day volatility and the gap to the 50-day average), because they look "drifted" almost every day. In a replay from 2007 to 2026 this cut drift alarms from 41% of days to 9%.
+5. **Retrain**: when error or drift crosses a threshold, a new challenger model is trained, at most once every 20 trading days. When the flow runs in GitHub Actions with `GITHUB_TOKEN` set, an alarm also opens a GitHub issue.
 6. **Promote**: the challenger replaces the champion in the MLflow registry only if it beats both the champion and the naive forecast on days neither model trained on.
 
 A small API serves the forecasts. A dashboard is planned (see the roadmap).
@@ -27,6 +28,7 @@ A small API serves the forecasts. A dashboard is planned (see the roadmap).
 | `features/` | Code that turns prices and macro data into model inputs (returns, volatility, moving-average gap, yields). |
 | `models/` | Saved model files. |
 | `training/` | Trains the models (LightGBM, the ensemble and the volatility model that sets the price range), scores the baselines (naive, ARIMA) and runs the champion/challenger comparison. Runs are logged to MLflow. |
+| `evaluation/` | The Monte Carlo and sensitivity tests and the retraining experiment, run by hand. They only read the database. |
 | `predictions/` | Makes daily forecasts, writes them to the prediction log and fills in the error once actual prices arrive. |
 | `monitoring/` | Rolling error check, Evidently drift check and the rule that decides when to retrain. `reports/` stores the HTML drift report. |
 | `registry/` | A helper to set the champion version by hand. |
@@ -103,6 +105,60 @@ To browse the MLflow runs and model versions:
 mlflow ui --backend-store-uri sqlite:///mlflow.db
 ```
 
+## How good are the models?
+
+Two tests, run by hand, check whether the forecasts beat the naive "price stays the same" forecast for real or by luck. Each takes a few minutes.
+
+```bash
+python evaluation/monte_carlo.py     # is the edge real, or luck?
+python evaluation/sensitivity.py     # do small changes change the answer?
+```
+
+Results on gold prices up to 18 December 2026. Each year is forecast by models trained only on earlier data. **Edge** is how much smaller the average error is than the naive forecast's.
+
+| | LightGBM | Ensemble |
+|---|---|---|
+| Edge, 2012 to 2026 | -4.5% | +0.4% |
+| Edge, 2024 to 2026 | +2.1% | +1.8% |
+| Beats naive in 10,000 redrawn histories, 2012 to 2026 | 0% | 88% |
+| Beats naive in 10,000 redrawn histories, 2024 to 2026 | 86% | 97% |
+| Chance of an edge this good by luck, 2012 to 2026 | 8% | 3% |
+| Chance of an edge this good by luck, 2024 to 2026 | 3% | 2% |
+
+- **LightGBM loses to naive over the full period**, in 12 of 15 years. Its edge moves between -11.1% and -0.4% when its settings change.
+- **The ensemble is slightly better than naive and steady**: between +0.3% and +0.5% for every setting and random seed tried. Training on only the last 5 or 10 years makes both models worse.
+- More than half of the ensemble's edge since 2024 comes from gold's upward drift, not from its inputs: an ensemble with useless inputs still gets about +1.0%.
+- **The 80% price range held 79.6% of the time**. A range from 10,000 simulated price paths held 81.4%, so it is not a clear improvement.
+- Yields reach FRED one trading day late and the dollar index once a week, so live inputs differ from backtest inputs. The accuracy of the forecasts barely changes.
+
+Limits: the settings are compared on the same years they are scored on, so the best one is not proven for the future. "Chance of luck" comes from 60 simulated worlds, so it is a rough number.
+
+## When should the model be retrained?
+
+```bash
+python evaluation/retraining.py                      # about 4 minutes
+python evaluation/retraining.py --first-year 2016    # another starting year
+```
+
+This replays gold day by day from 2012 to 18 December 2026 (3,763 days) and compares five rules for retraining LightGBM. As in the live system, a new model only takes over if it beats the old one and naive over 40 days.
+
+| Rule | Edge over naive | Retrains |
+|---|---|---|
+| Never | -8.3% | 0 |
+| Monthly | -3.1% | 179 |
+| On drift, at least 20 trading days apart | -2.8% | 42 |
+| On error, at least 20 trading days apart | -2.3% | 145 |
+| On drift or error, at least 20 trading days apart (**used now**) | -2.1% | 156 |
+| On drift or error, any day (used before) | -2.3% | 2,331 |
+
+- **Retraining helps**: from 2012, every other rule beats "never" in more than 99% of redrawn histories. From 2016 or 2020 the gap is smaller and not certain.
+- **No alarm is proven better than a simple schedule.** The rule for winning was fixed before the first run: beat both "never" and "monthly" in 95% of redrawn histories, and beat the same number of retrains moved to other dates. From 2012, no alarm passed both.
+- **Without a wait, the alarms retrain far too often**: on 62% of days. Waiting at least 20 trading days cuts 2,331 retrains to 156 with about the same error, so the live system now does that. Nearly all of the retraining comes from the error alarm, which also fires when LightGBM is worse than naive over the last 20 forecasts.
+- **Drift alone is the most promising rule.** It passes every check from 2020, but not from 2012 or 2016. These periods overlap and many rules were compared, so this is a hint, not proof.
+- **No rule makes LightGBM beat naive** over the full period.
+
+Limits: one commodity, one history and LightGBM only. The ensemble has its own 30-day schedule and ignores the alarms.
+
 ## API
 
 Live at https://commodity-forecaster-api.onrender.com (free plan: after a quiet spell, the first visit can take a minute or more).
@@ -169,10 +225,15 @@ This carries the data, the database and the models, and fixes the folder paths s
 ### Phase 9: stronger ML
 - [x] Prediction ranges, and a check of how often the real price falls inside
 - [x] Compare LightGBM with other models, tested year by year
+- [x] Monte Carlo and sensitivity tests
 - [ ] Decide after 120 scored days whether the ensemble replaces LightGBM
-- [ ] Drift checks without price-level features
+- [x] Drift checks without slow-moving inputs
 
 ### Phase 10: GenAI layer
 - [ ] Dashboard assistant that answers questions about accuracy and retraining
 - [ ] Answers come from the database through tool calls
 - [ ] Test question set to measure how often it is correct
+
+### Phase 11: when to retrain
+- [x] Replay the past and compare retraining rules
+- [x] Wait 20 trading days between retrains

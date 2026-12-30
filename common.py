@@ -14,6 +14,12 @@ FEATURES = [
     "real_yield_chg", "real_yield", "vol_20d", "ma_gap", "dollar_5d", "ry_5d",
 ]
 
+# The drift check skips these: they move so slowly that a few recent weeks almost
+# always look different from the year before (on 90% of past days or more).
+# The models still use them.
+SLOW_FEATURES = ["real_yield", "vol_20d", "ma_gap"]
+DRIFT_FEATURES = [f for f in FEATURES if f not in SLOW_FEATURES]
+
 VOL_FEATURES = [
     "log_vol_1d", "log_vol_5d", "log_vol_20d", "log_vol_60d",
     "real_yield", "ma_gap", "ret_20d", "dollar_5d_size",

@@ -34,6 +34,11 @@ CREATE TABLE IF NOT EXISTS forecast_range (
     PRIMARY KEY (made_on, model)
 )
 """)
+con.execute("""
+CREATE TABLE IF NOT EXISTS retrain_log (
+    data_day     DATE      -- newest day in the data when a challenger was trained
+)
+""")
 con.close()
-print("prediction_log and forecast_range ready")
+print("prediction_log, forecast_range and retrain_log ready")
 

@@ -11,6 +11,7 @@ monitoring:
   rolling_window_days: 20      # last 20 scored forecasts, about one month
   retrain_threshold: 0.03      # retrain when rolling MAPE goes above 3%
   drift_share_threshold: 0.5   # retrain when half or more of features drift (Evidently)
+  retrain_wait_days: 20        # trading days between retrains, even if an alarm stays on
 
 registry:
   compare_window_days: 40      # recent days used to compare champion and challenger
