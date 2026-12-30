@@ -1,4 +1,49 @@
-# Frontend (built last)
+# Dashboard
 
-React + TypeScript dashboard, created later with `npm create vite@latest . -- --template react-ts`.
-It will call the FastAPI service to show forecasts, actual prices, rolling error and drift status per commodity.
+React and TypeScript page with three screens, fed by the project's API:
+
+| Address | Question it answers |
+|---|---|
+| `/forecasts` | What does each model expect, and was it right? |
+| `/track-record` | Is the model better than assuming no change? |
+| `/monitoring` | Is the system healthy, and will it retrain? |
+
+`forecasts-page.html` is the approved design. The tests compare the Forecasts screen with it.
+
+## Run it
+
+Needs Node 22.12 or newer.
+
+```bash
+npm ci
+npm run dev                                       # uses the live API
+API_TARGET=http://localhost:8000 npm run dev      # uses an API on this computer
+```
+
+## Check it
+
+```bash
+npm run check       # everything below, except real-api
+npm run lint        # code rules
+npm run types       # types
+npm run unit        # dates, statistics, sentences, components
+npm run e2e         # whole screens in Chrome, with a pretend API
+npm run free        # licences, hosting plans, no billing code
+npm run real-api    # one check against the live API, by hand
+```
+
+The browser tests need Chrome once: `npx playwright install chromium`.
+The tests run on a fixed date, 30 December 2026. Bugs found so far are in [TEST-LOG.md](TEST-LOG.md).
+
+## Where things are
+
+| Folder | What it holds |
+|---|---|
+| `src/domain/` | Dates, statistics and sentences. It never imports React. |
+| `src/api/` | Fetches data and leaves out anything unusable |
+| `src/data/` | Dated copies: the saved forecasts and the README's test results |
+| `src/components/` | Parts shared by the screens |
+| `src/screens/` | The three screens |
+| `src/styles/` | The approved page's CSS, split into files |
+
+To build for another API address, set `VITE_API_BASE` before `npm run build`.

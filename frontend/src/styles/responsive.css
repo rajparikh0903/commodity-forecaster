@@ -1,0 +1,41 @@
+/* Hover, screen sizes, reduced motion and high contrast. Loaded last, so it can override the rest. */
+@media (hover: hover) {
+  .button:not(:disabled):hover { background: var(--color-paper-2); }
+  .segments button:not([aria-pressed="true"]):hover { background: var(--color-paper-2); }
+  .entry:not([aria-current]):hover { background: var(--color-paper-2); }
+  .wordmark:hover { text-decoration: underline; }
+}
+@media (max-width: 75rem) {
+  :root { --gutter: 24px; }
+  .screen { grid-template-columns: 290px minmax(0, 1fr); }
+  .sheet { padding-left: var(--space-lg); }
+  .scale tr { grid-template-columns: 132px minmax(0, 1fr) 84px 112px; column-gap: var(--space-sm); }
+}
+/* One column: the open forecast first, the list under it. */
+@media (max-width: 60rem) {
+  :root { --bar-height: 0px; }
+  .top-bar { position: static; border-bottom: 0; }
+  .top-bar > div { flex-wrap: wrap; gap: 0; padding-top: var(--space-md); }
+  .wordmark, .screens, .data-state { flex-basis: 100%; }
+  .screens { min-height: 48px; border-bottom: var(--rule-hair) solid var(--color-rule-2); }
+  .data-state { justify-content: space-between; margin: 0; padding-top: var(--space-sm); font-size: var(--text-xs); }
+  .screen { grid-template-columns: minmax(0, 1fr); }
+  .sheet { order: -1; padding-left: 0; }
+  .ledger { position: static; height: auto; border-right: 0; border-top: var(--rule-hair) solid var(--color-rule-2); }
+  .ledger-head { padding-right: 0; }
+  .ledger-list { overflow: visible; padding-right: 0; }
+}
+@media (max-width: 40rem) {
+  :root { --gutter: 16px; --text-3xl: 1.728rem; --text-lg: 1.0625rem; }
+  .sheet-head { flex-direction: column; gap: var(--space-sm); }
+  .scale { padding-inline: var(--space-md); }
+  .scale tr { grid-template-columns: minmax(0, 1fr) 76px 64px; row-gap: 0; }
+  .scale tbody tr { padding-top: var(--space-xs); }
+  .scale .track { grid-column: 1 / -1; grid-row: 2; min-height: 32px; }
+  .scale thead .track { min-height: 24px; }
+  .scale .axis { grid-row: 1; min-height: 24px; }
+  .button, .segments button { min-height: 44px; }
+  .scale .figure:not(.axis *) { font-size: var(--text-sm); }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
+@media (forced-colors: active) { .mark, .reach, .spread, .reference, .tick, .key { forced-color-adjust: none; } .entry[aria-current], .segments [aria-pressed="true"] { outline: 2px solid; } }

@@ -1,0 +1,17 @@
+/* What the approved page did not have: single-column screens, messages, placeholders and the limit line. */
+.screen.is-single { grid-template-columns: minmax(0, 960px); justify-content: center; }
+.screen.is-single .sheet { padding-left: 0; }
+.sheet:focus, .message-screen:focus { outline: none; }
+.block { margin-top: var(--space-lg); }
+.block > h2 + .note { max-width: 68ch; margin-top: var(--space-2xs); }
+.block .scale { margin-top: var(--space-sm); }
+.verdict + .block, .sheet-head + .block { margin-top: var(--space-lg); }
+.message-screen { display: grid; justify-items: start; gap: var(--space-md); max-width: var(--container); margin-inline: auto; padding: var(--space-2xl) var(--gutter); }
+.data-state .reason { display: block; font-size: var(--text-xs); }
+.dot { display: inline-block; width: 10px; height: 10px; margin-right: var(--space-2xs); border-radius: 50%; background: currentColor; }
+.dot.is-naive { margin-left: var(--space-xs); border-radius: var(--space-3xs); }
+.placeholder { display: grid; gap: var(--space-sm); padding-top: var(--space-md); }
+.placeholder > :not(.visually-hidden) { height: 44px; border-radius: var(--radius-input); background: var(--color-paper-3); }
+.chart svg.is-still { cursor: default; }
+.limit-line { fill: none; stroke: var(--color-ink); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.sheet .empty { padding: var(--space-md) 0 0; }

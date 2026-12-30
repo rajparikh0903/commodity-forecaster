@@ -1,0 +1,9 @@
+/* Controls */
+.button { position: relative; min-height: 36px; padding: 0 var(--space-sm); border: 0; border-radius: var(--radius-input); background: var(--color-cotton); box-shadow: var(--edge-stock); font-size: var(--text-sm); font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color var(--dur-micro) var(--ease-out); }
+.button::before, .segments button::before { content: ""; position: absolute; inset: -4px 0; }
+.button:active { background: var(--color-paper-3); }
+.button:disabled { opacity: 0.55; cursor: not-allowed; }
+.segments { display: inline-flex; gap: var(--space-3xs); padding: var(--space-3xs); border-radius: var(--radius-card); background: var(--color-paper-3); box-shadow: var(--press-groove); }
+.segments button { position: relative; min-height: 32px; padding: 0 var(--space-sm); border: 0; border-radius: var(--radius-input); background: transparent; color: var(--color-ink-2); font-size: var(--text-sm); font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color var(--dur-micro) var(--ease-out); }
+.segments button[aria-pressed="true"] { background: var(--color-cotton); color: var(--color-ink); box-shadow: var(--edge-stock); }
+.segments button:active { background: var(--color-paper-2); }
