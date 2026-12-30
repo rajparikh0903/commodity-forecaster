@@ -20,7 +20,7 @@ A small API serves the forecasts, and a dashboard shows them on three screens: t
 
 | Folder | What goes here |
 |---|---|
-| `configs/` | `settings.yaml` holds the monitoring thresholds, the champion/challenger window and the ensemble and range settings. `commodities/` describes each commodity (not read by the code yet). |
+| `configs/` | `settings.yaml` holds the monitoring thresholds, the champion/challenger window and the ensemble and range settings. `commodities/` describes each commodity (not read by the code yet). `free_only.yaml` lists every package and service in use, all of them free. |
 | `data/raw/` | Data as downloaded. |
 | `data/processed/` | Reserved for cleaned data files. |
 | `data/duckdb/` | The DuckDB database file (prices, features, prediction log). |
@@ -28,7 +28,7 @@ A small API serves the forecasts, and a dashboard shows them on three screens: t
 | `features/` | Code that turns prices and macro data into model inputs (returns, volatility, moving-average gap, yields). |
 | `models/` | Saved model files. |
 | `training/` | Trains the models (LightGBM, the ensemble and the volatility model that sets the price range), scores the baselines (naive, ARIMA) and runs the champion/challenger comparison. Runs are logged to MLflow. |
-| `evaluation/` | The Monte Carlo and sensitivity tests and the retraining experiment, run by hand. They only read the database. |
+| `evaluation/` | The Monte Carlo and sensitivity tests and the retraining experiment, run by hand. They only read the database, and save their main results in `results.json`. |
 | `predictions/` | Makes daily forecasts, writes them to the prediction log and fills in the error once actual prices arrive. |
 | `monitoring/` | Rolling error check, Evidently drift check and the rule that decides when to retrain. `reports/` stores the HTML drift report. |
 | `registry/` | A helper to set the champion version by hand. |
@@ -113,6 +113,8 @@ Two tests, run by hand, check whether the forecasts beat the naive "price stays 
 python evaluation/monte_carlo.py     # is the edge real, or luck?
 python evaluation/sensitivity.py     # do small changes change the answer?
 ```
+
+The main results are saved in `evaluation/results.json`, which the dashboard and the assistant read. A test fails if this page says something else.
 
 Results on gold prices up to 18 December 2026. Each year is forecast by models trained only on earlier data. **Edge** is how much smaller the average error is than the naive forecast's.
 
@@ -210,7 +212,7 @@ It shows a saved copy of the forecasts straight away and swaps in live data when
 pytest
 ```
 
-The tests use made-up prices in a temporary folder, so they need no internet or API key and do not touch your data. The dashboard has its own tests: `npm run check` in `frontend/`.
+The tests use made-up prices in a temporary folder, so they need no internet or API key and do not touch your data. One of them, `tests/test_free_only.py`, fails if anything outside the approved free list is used. The dashboard has its own tests: `npm run check` in `frontend/`.
 
 ## Moving to another machine
 
@@ -220,6 +222,14 @@ python scripts/state.py unpack state.zip    # on a fresh clone on the new one
 ```
 
 This carries the data, the database and the models, and fixes the folder paths stored by MLflow.
+
+### Older retraining results
+
+Retraining results are saved in the database (`retrain_result`) from now on, so the API can read them. Earlier ones are only in MLflow. This copies them over, once:
+
+```bash
+python scripts/copy_old_results.py
+```
 
 ## Roadmap
 

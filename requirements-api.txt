@@ -1,5 +1,7 @@
 # Only what the API needs, so the Docker image stays small
 duckdb==2.0.1          # same version that writes the database
 fastapi>=0.115
+groq==1.7.0           # the assistant's AI, on Groq's free plan
 huggingface_hub>=0.30  # fetches the data when deployed
+pyyaml>=6.0            # reads the limits in configs/settings.yaml
 uvicorn[standard]>=0.30

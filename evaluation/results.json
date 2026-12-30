@@ -1,0 +1,111 @@
+{
+  "gold": {
+    "accuracy": {
+      "data_until": "2026-12-18",
+      "written_on": "2026-12-30",
+      "results": [
+        {
+          "model": "lgbm",
+          "first_year": 2012,
+          "last_year": 2026,
+          "edge_percent": -4.5,
+          "beats_naive_percent": 0,
+          "luck_percent": 8
+        },
+        {
+          "model": "ensemble",
+          "first_year": 2012,
+          "last_year": 2026,
+          "edge_percent": 0.4,
+          "beats_naive_percent": 88,
+          "luck_percent": 3
+        },
+        {
+          "model": "lgbm",
+          "first_year": 2024,
+          "last_year": 2026,
+          "edge_percent": 2.1,
+          "beats_naive_percent": 86,
+          "luck_percent": 3
+        },
+        {
+          "model": "ensemble",
+          "first_year": 2024,
+          "last_year": 2026,
+          "edge_percent": 1.8,
+          "beats_naive_percent": 97,
+          "luck_percent": 2
+        }
+      ],
+      "lgbm_years_lost": 12,
+      "years": 15
+    },
+    "price_range": {
+      "data_until": "2026-12-18",
+      "written_on": "2026-12-30",
+      "aim_percent": 80,
+      "held_percent": 79.6,
+      "simulated_held_percent": 81.4
+    },
+    "settings": {
+      "data_until": "2026-12-18",
+      "written_on": "2026-12-30",
+      "lgbm": {
+        "lowest_edge_percent": -11.1,
+        "highest_edge_percent": -0.4
+      },
+      "ensemble": {
+        "lowest_edge_percent": 0.3,
+        "highest_edge_percent": 0.5
+      }
+    },
+    "retraining": {
+      "data_until": "2026-12-18",
+      "written_on": "2026-12-30",
+      "first_year": 2012,
+      "days": 3763,
+      "in_use": {
+        "rule": "drift or error",
+        "wait_days": 20
+      },
+      "rules": [
+        {
+          "rule": "never",
+          "wait_days": null,
+          "edge_percent": -8.3,
+          "retrains": 0
+        },
+        {
+          "rule": "monthly",
+          "wait_days": null,
+          "edge_percent": -3.1,
+          "retrains": 179
+        },
+        {
+          "rule": "drift",
+          "wait_days": 20,
+          "edge_percent": -2.8,
+          "retrains": 42
+        },
+        {
+          "rule": "error",
+          "wait_days": 20,
+          "edge_percent": -2.3,
+          "retrains": 145
+        },
+        {
+          "rule": "drift or error",
+          "wait_days": 20,
+          "edge_percent": -2.1,
+          "retrains": 156
+        },
+        {
+          "rule": "drift or error",
+          "wait_days": 1,
+          "edge_percent": -2.3,
+          "retrains": 2331
+        }
+      ]
+    }
+  }
+}

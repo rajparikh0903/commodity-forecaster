@@ -10,7 +10,8 @@ D. Range: set its width from fewer or more past days.
 The settings are compared on the same years they are scored on, so the best one here
 is not proven to be the best one for the future.
 
-It only reads the database. It is not part of the daily run.
+It only reads the database. It is not part of the daily run. With the standard settings
+the results go into evaluation/results.json.
 """
 import sys
 from pathlib import Path
@@ -22,7 +23,8 @@ import yaml
 from joblib import Parallel, delayed
 
 from common import FEATURES, HORIZON, TARGET, VOL_FEATURES, VOL_TARGET
-from evaluation.walk_forward import edges, load_features, make_lgbm, options, walk_forward
+from evaluation import results
+from evaluation.walk_forward import FIRST_YEAR, edges, load_features, make_lgbm, options, walk_forward
 from training.ensemble import make_price_model, make_volatility_model, range_width
 from training.splits import train_before
 
@@ -136,6 +138,11 @@ def main():
     for (name, changes, days), result in zip(trials, scores):
         what = ", ".join(f"{k.split('__')[-1]}={v}" for k, v in changes.items()) or "as used"
         show(f"{name:9s} " + (f"trained on the last {days // 252} years" if days else what), result)
+
+    if args.first_year == FIRST_YEAR:       # the edge over all years, for every setting tried
+        tried = {m: [r[0] for (name, _, days), r in zip(trials, scores) if name == m and not days] for m in SETTINGS}
+        results.save("settings", df, {m: {"lowest_edge_percent": round(min(e), 1), "highest_edge_percent": round(max(e), 1)}
+                                      for m, e in tried.items()})
 
     price = df["gold_close"].iloc[-1]
     for name in SETTINGS:

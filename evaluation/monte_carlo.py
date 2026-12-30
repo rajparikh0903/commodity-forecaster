@@ -7,7 +7,8 @@
 2. Luck test: how good do the models look when their clues carry no information?
 3. Price paths: does a simulated price range hold better than the one in use?
 
-It only reads the database. It is not part of the daily run.
+It only reads the database. It is not part of the daily run. With the standard settings
+the results go into evaluation/results.json.
 """
 import sys
 from pathlib import Path
@@ -20,7 +21,8 @@ from joblib import Parallel, delayed
 from sklearn.dummy import DummyRegressor
 
 from common import FEATURES, HORIZON, TARGET, VOL_FEATURES, VOL_TARGET
-from evaluation.walk_forward import (RECENT_YEAR, edge, edges, load_features, make_lgbm,
+from evaluation import results
+from evaluation.walk_forward import (FIRST_YEAR, RECENT_YEAR, edge, edges, load_features, make_lgbm,
                                      options, walk_forward)
 from training.ensemble import make_price_model, make_volatility_model, range_width
 
@@ -100,12 +102,17 @@ def main():
             + [delayed(walk_forward)(df, make_volatility_model, years, VOL_FEATURES, VOL_TARGET)])
         preds = dict(zip(MODELS, preds))
 
+        accuracy = []       # for results.json
         print(f"1. Edge over naive in {REDRAWS:,} redrawn histories")
         for first in periods:
             use = year >= first
             for name, pred in preds.items():
                 drawn = redrawn_edges(moved[use], pred[use])
                 low, high = np.quantile(drawn, [0.05, 0.95])
+                if name != "average move":
+                    accuracy.append({"model": name, "first_year": first, "last_year": int(year.max()),
+                                     "edge_percent": round(edge(moved[use], pred[use]), 1),
+                                     "beats_naive_percent": round(100 * np.mean(drawn > 0))})
                 print(f"  {first}-{year.max()}  {name:13s} {edge(moved[use], pred[use]):+6.2f}%"
                       f"   90% between {low:+.2f}% and {high:+.2f}%"
                       f"   beats naive in {np.mean(drawn > 0):.0%}")
@@ -122,6 +129,8 @@ def main():
             lucky = np.array(worlds[i * args.worlds:(i + 1) * args.worlds])
             for j, first in enumerate(periods):
                 real = edges(df, preds[name])[j]
+                row = next(r for r in accuracy if r["model"] == name and r["first_year"] == first)
+                row["luck_percent"] = round(100 * chance_of_luck(real, lucky[:, j]))
                 print(f"  {first}-{year.max()}  {name:9s} real {real:+6.2f}%"
                       f"   typical luck {np.median(lucky[:, j]):+6.2f}%"
                       f"   chance of luck {chance_of_luck(real, lucky[:, j]):.0%}")
@@ -137,6 +146,14 @@ def main():
         r = days.mean()
         print(f"  aim {level:.0%}:  paths held {r['paths_held']:.1%} (+/-{r['paths_width']:.2%})"
               f"   in use held {r['current_held']:.1%} (+/-{r['current_width']:.2%})")
+        if level == cfg["range_level"]:
+            price_range = {"aim_percent": round(100 * level), "held_percent": round(100 * r["current_held"], 1),
+                           "simulated_held_percent": round(100 * r["paths_held"], 1)}
+
+    if args.first_year == FIRST_YEAR and args.worlds == parser.get_default("worlds"):
+        lost = sum(e < 0 for e in table["lgbm"].values())
+        results.save("accuracy", df, {"results": accuracy, "lgbm_years_lost": int(lost), "years": len(years)})
+        results.save("price_range", df, price_range)
 
 
 if __name__ == "__main__":

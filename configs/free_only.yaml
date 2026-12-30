@@ -1,0 +1,89 @@
+# The approved list: everything outside this repository that the project uses. All of it is free.
+# tests/test_free_only.py fails when the project uses anything that is not here.
+#
+# Something may be added only if ALL of these are true:
+#   1. It costs nothing, and no card is needed.
+#   2. It is not a trial, and does not run on credits that end.
+#   3. At its limit it stops or refuses. It never starts charging.
+#   4. The project still works if it disappears, or a free replacement is named.
+
+checked_on: 2026-12-30
+
+# Open source, run by us. Never connect them to a paid cloud version.
+python_packages:          # requirements.txt and requirements-api.txt
+  duckdb: MIT
+  evidently: Apache-2.0
+  fastapi: MIT
+  fredapi: Apache-2.0
+  groq: Apache-2.0        # only the client. The service is listed under addresses.
+  httpx: BSD-3-Clause
+  huggingface_hub: Apache-2.0
+  joblib: BSD-3-Clause
+  jupyter: BSD-3-Clause
+  lightgbm: MIT
+  matplotlib: PSF-based
+  mlflow: Apache-2.0
+  pandas: BSD-3-Clause
+  prefect: Apache-2.0
+  pyarrow: Apache-2.0
+  pydantic: MIT
+  pytest: MIT
+  python-dotenv: BSD-3-Clause
+  pyyaml: MIT
+  scikit-learn: BSD-3-Clause
+  statsmodels: BSD-3-Clause
+  uvicorn: BSD-3-Clause
+  yfinance: Apache-2.0
+
+frontend_packages:        # frontend/package.json. npm run free checks the licence of every package behind them.
+  - "@axe-core/playwright"
+  - "@eslint/js"
+  - "@playwright/test"
+  - "@tanstack/react-query"
+  - "@testing-library/dom"
+  - "@testing-library/react"
+  - "@testing-library/user-event"
+  - "@types/node"
+  - "@types/react"
+  - "@types/react-dom"
+  - "@vitejs/plugin-react"
+  - eslint
+  - eslint-plugin-react-hooks
+  - globals
+  - jsdom
+  - react
+  - react-dom
+  - react-router
+  - typescript
+  - typescript-eslint
+  - vite
+  - vitest
+  - yaml
+
+addresses:                # every outside address in the code, with why it costs nothing
+  api.github.com: GitHub is free for public repositories, https://docs.github.com/en/billing/concepts/product-billing/github-actions
+  github.com: The same
+  fred.stlouisfed.org: Free data with a free key, https://fred.stlouisfed.org/docs/api/api_key.html
+  commodity-forecaster-api.onrender.com: Our API on Render's free plan, which pauses at its limit when no card is saved, https://render.com/docs/free
+  commodity-forecaster-dashboard.onrender.com: Our dashboard, a free static site on Render
+  api.fontshare.com: Free fonts, https://www.fontshare.com
+  fonts.googleapis.com: Free and open fonts, https://developers.google.com/fonts/faq
+  fonts.gstatic.com: The same
+  www.w3.org: The name of the SVG format. Nothing is requested from it.
+
+# Services reached through a package, so their address is not in the code.
+services:
+  Yahoo Finance (yfinance): No key and no account. For personal, research and educational use.
+  Hugging Face (huggingface_hub): 100 GB of private storage on a free account, https://huggingface.co/docs/hub/storage-limits
+  Groq (groq): Free plan without a card. It refuses requests at the limit, https://console.groq.com/docs/rate-limits
+
+ai_models:                # only on Groq's free plan
+  - openai/gpt-oss-20b
+  - openai/gpt-oss-120b
+
+github_actions:
+  - actions/checkout
+  - actions/setup-node
+  - actions/setup-python
+github_runner: ubuntu-latest   # larger machines cost money
+render_plan: free

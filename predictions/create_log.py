@@ -39,6 +39,18 @@ CREATE TABLE IF NOT EXISTS retrain_log (
     data_day     DATE      -- newest day in the data when a challenger was trained
 )
 """)
+con.execute("""
+CREATE TABLE IF NOT EXISTS retrain_result (
+    run_id           VARCHAR PRIMARY KEY,  -- MLflow run, so copying a result twice adds nothing
+    commodity        VARCHAR,
+    data_day         DATE,     -- newest day in the data when the challenger was trained
+    outcome          VARCHAR,  -- 'promoted', 'rejected' or 'reset'
+    champion_version INTEGER,  -- in use afterwards
+    new_error_usd    DOUBLE,   -- average miss on the comparison days: the challenger,
+    old_error_usd    DOUBLE,   -- the old champion (empty when it could not be tested fairly)
+    naive_error_usd  DOUBLE    -- and no change
+)
+""")
 con.close()
-print("prediction_log, forecast_range and retrain_log ready")
+print("prediction_log, forecast_range, retrain_log and retrain_result ready")
 

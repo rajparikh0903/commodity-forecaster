@@ -106,6 +106,11 @@ def test_drift_check_ignores_the_slow_inputs(project, shifted, share, alarm):
     project.run("monitoring/check_drift.py")
 
     assert one(project.db, "SELECT drift_share, drift_alarm FROM drift_log") == (share, alarm)
+    # which inputs drifted is saved too, and a second check on the same day replaces the first
+    project.run("monitoring/check_drift.py")
+    with duckdb.connect(project.db, read_only=True) as con:
+        details = con.execute("SELECT commodity, input, drifted FROM drift_detail").fetchall()
+    assert sorted(details) == sorted(("gold", name, name in shifted) for name in DRIFT_FEATURES)
 
 
 def test_retrain_waits_20_trading_days_after_the_last_one(project):
@@ -140,6 +145,28 @@ def test_retrain_waits_20_trading_days_after_the_last_one(project):
     assert one(project.db, "SELECT COUNT(*) FROM retrain_log") == (0,)
 
 
+def check_saved_results(project):
+    """challenger.py saves its result, and the copy job finds the same one in MLflow."""
+    rows = "SELECT * FROM retrain_result ORDER BY run_id"
+    with duckdb.connect(project.db) as con:
+        saved = con.execute(rows).fetchall()
+        newest = con.execute("SELECT MAX(date) FROM gold_features").fetchone()[0].date()
+        run_id, commodity, day, outcome, version, new, old, naive = saved[0]
+        # the first champion has no train_end tag, so it cannot be tested fairly
+        assert (len(saved), commodity, day, outcome, version, old) == (1, "gold", newest, "reset", 2, None)
+        assert new > 0 and naive > 0
+        con.execute("DELETE FROM retrain_result")
+
+    for _ in range(2):          # a second run adds nothing twice
+        project.run("scripts/copy_old_results.py")
+        assert one(project.db, "SELECT COUNT(*) FROM retrain_result") == (1,)
+    copied = one(project.db, rows)
+    assert copied[:5] == saved[0][:5]
+    assert copied[5:] == pytest.approx(saved[0][5:])
+    # both tables now hold the drift result and the retrain, without touching the others
+    assert one(project.db, "SELECT COUNT(*) FROM drift_detail") == (len(DRIFT_FEATURES),)
+
+
 def test_full_loop_then_move_to_another_folder(project, tmp_path_factory):
     prepare(project)
     project.run("training/train_lgbm.py")
@@ -149,7 +176,8 @@ def test_full_loop_then_move_to_another_folder(project, tmp_path_factory):
     project.run("monitoring/check_drift.py")
     result = project.run("training/challenger.py")
 
-    assert "champion is version" in result.stdout
+    assert "champion is version 2" in result.stdout
+    check_saved_results(project)
     # the retraining experiment judges a new model the same way
     with duckdb.connect(project.db, read_only=True) as con:
         df = con.execute("SELECT * FROM gold_features ORDER BY date").df()

@@ -30,6 +30,7 @@ evidently>=0.7
 fastapi>=0.115
 uvicorn[standard]>=0.30
 pydantic>=2.8
+groq==1.7.0           # the assistant's AI, on Groq's free plan
 
 # Dev and tests
 pytest>=8.0

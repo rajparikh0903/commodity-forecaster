@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # project folder
 
-from common import DB_PATH, FEATURES, HORIZON, MODEL_NAME, TARGET, TRACKING_URI
+from common import COMMODITY, DB_PATH, FEATURES, HORIZON, MODEL_NAME, TARGET, TRACKING_URI
 import duckdb, mlflow, mlflow.lightgbm, lightgbm as lgb, yaml
 from mlflow import MlflowClient
 
@@ -16,7 +16,9 @@ mlflow.set_experiment(NAME)
 client = MlflowClient()
 
 con = duckdb.connect(DB_PATH, read_only=True)
-df = con.execute("SELECT * FROM gold_features ORDER BY date").df().dropna(subset=[TARGET])
+df = con.execute("SELECT * FROM gold_features ORDER BY date").df()
+data_day = df["date"].max().date()
+df = df.dropna(subset=[TARGET])
 con.close()
 
 recent = df.iloc[-WINDOW:]              # both models are tested here
@@ -49,7 +51,7 @@ else:
     promote = True                      # one-time reset, see the note below
     outcome = "reset"
 
-with mlflow.start_run(run_name="challenger"):   # every attempt is logged
+with mlflow.start_run(run_name="challenger") as run:   # every attempt is logged
     mlflow.log_params({"train_end": train_end, "window": WINDOW,
                        "champion_version": champ.version})
     mlflow.log_metrics(metrics)
@@ -63,5 +65,12 @@ if promote:
     client.set_model_version_tag(NAME, version, "train_end", train_end)
     client.set_registered_model_alias(NAME, "champion", version)
 
+version = int(version if promote else champ.version)       # in use from now on
+con = duckdb.connect(DB_PATH)       # the live API cannot see MLflow, so the result goes here too
+con.execute("INSERT INTO retrain_result VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            [run.info.run_id, COMMODITY, data_day, outcome, version,
+             chall_mae, metrics.get("champ_mae"), naive_mae])
+con.close()
+
 print({k: round(v, 2) for k, v in metrics.items()})
-print(f"{outcome}: champion is version {version if promote else champ.version}")
+print(f"{outcome}: champion is version {version}")

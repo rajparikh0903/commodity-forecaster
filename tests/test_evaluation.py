@@ -1,4 +1,5 @@
 import ast
+import json
 from pathlib import Path
 
 import numpy as np
@@ -111,16 +112,31 @@ def test_evaluation_uses_the_real_lightgbm_settings(script):
     assert used == [LGBM_SETTINGS]
 
 
-@pytest.mark.parametrize("script, options, expected", [
-    ("monte_carlo.py", ["--worlds", "2"], ["Luck test, 2 worlds", "aim 80%:  paths held"]),
-    ("sensitivity.py", [], ["learning_rate=0.1", "late values in the forecast", "250 days: held"])])
-def test_scripts_run_and_leave_the_database_alone(project, script, options, expected):
+@pytest.mark.parametrize("script, options, expected, standard", [
+    ("monte_carlo.py", ["--worlds", "2"], ["Luck test, 2 worlds", "aim 80%:  paths held"],
+     ["accuracy", "price_range"]),
+    ("sensitivity.py", [], ["learning_rate=0.1", "late values in the forecast", "250 days: held"],
+     ["settings"]),
+    ("monte_carlo.py", ["--worlds", "3"], ["Luck test, 3 worlds"], [])])
+def test_scripts_run_and_leave_the_database_alone(project, script, options, expected, standard):
     project.run("ingestion/build_dataset.py")
     project.run("features/build_features.py")
     before = Path(project.db).read_bytes()
+    results = project.path / "evaluation" / "results.json"
+    old = json.loads(results.read_text())["gold"]
+    if standard:       # pretend that 2024 and 2 worlds are the standard settings
+        for name, a, b in [("walk_forward.py", "FIRST_YEAR = 2012", "FIRST_YEAR = 2024"),
+                           ("monte_carlo.py", "default=60", "default=2")]:
+            file = project.path / "evaluation" / name
+            file.write_text(file.read_text(encoding="utf-8").replace(a, b), encoding="utf-8")
 
     out = project.run(f"evaluation/{script}", "--first-year", "2024", "--jobs", "2", *options).stdout
 
     for text in expected:
         assert text in out
     assert Path(project.db).read_bytes() == before
+    new = json.loads(results.read_text())["gold"]
+    assert {name for name in old if old[name] != new[name]} == set(standard)   # only standard runs are saved
+    for name in standard:
+        assert new[name].keys() == old[name].keys()
+        assert new[name]["data_until"] == "2025-12-31"

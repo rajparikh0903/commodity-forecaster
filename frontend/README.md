@@ -28,7 +28,7 @@ npm run lint        # code rules
 npm run types       # types
 npm run unit        # dates, statistics, sentences, components
 npm run e2e         # whole screens in Chrome, with a pretend API
-npm run free        # licences, hosting plans, no billing code
+npm run free        # licences of every package
 npm run real-api    # one check against the live API, by hand
 ```
 

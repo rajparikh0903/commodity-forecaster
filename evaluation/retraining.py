@@ -13,7 +13,8 @@ in three setups:
 
 How a rule wins was fixed before the first run, see verdict().
 
-It only reads the database. It is not part of the daily run.
+It only reads the database. It is not part of the daily run. With the standard settings
+the results go into evaluation/results.json.
 """
 import sys
 from pathlib import Path
@@ -26,8 +27,9 @@ from joblib import Parallel, delayed
 from scipy.stats import ks_2samp
 
 from common import DRIFT_FEATURES, FEATURES, HORIZON, TARGET
+from evaluation import results
 from evaluation.monte_carlo import chance_of_luck, redrawn_edges
-from evaluation.walk_forward import RECENT_YEAR, edge, load_features, make_lgbm, options
+from evaluation.walk_forward import FIRST_YEAR, RECENT_YEAR, edge, load_features, make_lgbm, options
 
 RULES = ["never", "monthly", "drift", "error", "drift or error"]
 ALARMS = RULES[2:]
@@ -212,12 +214,23 @@ def main():
     print(f"Edge over naive, {history.size - history.first} days up to {df['date'].iloc[-1].date()}")
     print("beats: share of 10,000 redrawn histories where the rule is better")
     print("luck: chance that retraining at other times does at least as well")
+    rules = []      # for results.json
     for name, setup in SETUPS.items():
         table, drawn = compare(history, year, setup, periods, args.slides)
         print(f"\n{name}")
         show(table)
         rule, why = verdict(table, drawn)
         print(f"  -> {rule} ({why})", flush=True)
+        if setup["contest"]:
+            kept = RULES if setup["wait"] > 1 else ["drift or error"]      # without a wait: the rule used before
+            rules += [{"rule": r, "wait_days": setup["wait"] if r in ALARMS else None,
+                       "edge_percent": round(float(table.loc[r].iloc[0]), 1),
+                       "retrains": int(table.loc[r, "retrains"])} for r in kept]
+
+    if args.first_year == FIRST_YEAR:
+        results.save("retraining", df, {"first_year": args.first_year, "days": int(history.size - history.first),
+                                        "in_use": {"rule": "drift or error", "wait_days": SETUPS["2. As live"]["wait"]},
+                                        "rules": rules})
 
 
 if __name__ == "__main__":
