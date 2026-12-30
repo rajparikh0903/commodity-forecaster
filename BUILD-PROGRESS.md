@@ -20,7 +20,7 @@ Read this file first. It is updated in every commit so that work can continue fr
 
 ## Now
 
-Plan 3, stage 4: the change of the database, its undo, and `scripts/try_migration.py`.
+Plan 3, stage 5: the daily run for several commodities.
 
 ## Plan 1, dashboard: what was done
 
@@ -96,6 +96,7 @@ Faults the new tests found, now fixed: `monte_carlo.py` could not save its resul
 | 1. Rename | `gold_close` is now `close`, `fetch_gold.py` is `fetch_prices.py`. The API also reads a database from before the rename. | Identical |
 | 2. Config | `commodities.py` reads and checks `configs/commodities/*.yaml`. Every script needs `--commodity`; leaving it out is an error. The Docker image now also holds `commodities.py` and `configs/`, because the assistant needs the error limit. | Identical |
 | 3. API | `/commodities`, and `commodity=` on `/forecast`, `/history` and `/monitoring`. Reads old and new databases. An unknown name is a 404 with the valid names. The assistant gives the same answers with silver in the database. | Identical |
+| 4. Database | `predictions/create_log.py` brings all five log tables to the new format in one step, checks the row counts, and does nothing on a second run. `--undo` goes back. `scripts/try_migration.py state.zip` tries both on a copy. `backfill.py` and `fill_missing.py` are deleted, as the plan says. The dashboard and the assistant use `source` when the data has it. | Identical, also when the change comes after 5 days with the old code, and when it is undone again after 2 more days |
 
 **The gold check:** the code from before plan 3 (commit `8a7e15e`) and the new code run 8 daily runs in a row on the same prices, in throwaway folders: first model, ensemble, forecasts, scoring, both checks, a retrain. Every row of every table is then compared exactly. It uses the **made-up prices from `tests/conftest.py`**, because Yahoo is blocked here.
 

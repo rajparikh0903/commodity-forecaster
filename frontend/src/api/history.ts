@@ -10,6 +10,7 @@ export function recordsFromApi(rows: unknown, today = newYorkToday()): ForecastR
   for (const row of rows as unknown[]) {
     if (!isObject(row) || !isPastDay(row.made_on, today) || !isPrice(row.base_price) || !isPrice(row.pred_price)) continue;
     const day = days.get(row.made_on) ?? { madeOn: row.made_on, naive: cents(row.base_price), lgbm: null, ensemble: null, actual: null, range: null };
+    if (typeof row.source === "string") day.source = row.source;
     if (row.model === "lgbm" || row.model === "ensemble") day[row.model] = cents(row.pred_price);
     if (isPrice(row.actual_price)) day.actual = cents(row.actual_price);
     days.set(row.made_on, day);

@@ -63,7 +63,8 @@ def test_old_forecast_is_scored_with_the_price_5_days_later(project):
     with duckdb.connect(project.db) as con:
         days = con.execute("SELECT date, close FROM gold_daily ORDER BY date").fetchall()
         made_on, price = days[-10]
-        con.execute("INSERT INTO prediction_log VALUES (?, 'naive', 5, ?, ?, NULL, NULL)",
+        con.execute("INSERT INTO prediction_log (commodity, made_on, model, horizon, base_price, pred_price, actual_price, abs_error) "
+                    "VALUES ('gold', ?, 'naive', 5, ?, ?, NULL, NULL)",
                     [made_on, price, price])
 
     project.run("predictions/fill_actuals.py")
@@ -78,15 +79,13 @@ def test_error_alarm_follows_the_threshold(project, error, alarm):
     project.run("predictions/create_log.py")
     with duckdb.connect(project.db) as con:
         for model, size in [("lgbm", error), ("naive", error + 1)]:
-            con.execute("INSERT INTO prediction_log VALUES "
-                        "(current_date, ?, 5, 1000, 1000, 1000, ?)", [model, size])
+            con.execute("INSERT INTO prediction_log (commodity, made_on, model, horizon, base_price, pred_price, actual_price, abs_error) VALUES "
+                        "('gold', current_date, ?, 5, 1000, 1000, 1000, ?)", [model, size])
 
     project.run("monitoring/check_error.py")
 
     assert one(project.db, "SELECT error_alarm FROM monitor_log") == (alarm,)
 
-    with duckdb.connect(project.db) as con:
-        con.execute("CREATE TABLE drift_log (checked_on DATE, drift_share DOUBLE, drift_alarm BOOLEAN)")
     message = project.run("monitoring/notify.py").stdout
     assert ("Error alarm" in message) == alarm
 
@@ -120,30 +119,23 @@ def test_retrain_waits_20_trading_days_after_the_last_one(project):
     challenger.write_text("print('challenger ran')")       # the real one is tested below
     with duckdb.connect(project.db) as con:
         days = [d for d, in con.execute("SELECT date FROM gold_features ORDER BY date").fetchall()]
-        con.execute("CREATE TABLE monitor_log (checked_on DATE, lgbm_mape DOUBLE, "
-                    "naive_mape DOUBLE, error_alarm BOOLEAN)")
-        con.execute("CREATE TABLE drift_log (checked_on DATE, drift_share DOUBLE, drift_alarm BOOLEAN)")
-        con.execute("INSERT INTO drift_log VALUES (current_date, 0, false)")
+        con.execute("INSERT INTO drift_log VALUES ('gold', current_date, 0, false)")
 
     def retrains(alarm, last_retrain=None):
         with duckdb.connect(project.db) as con:
-            con.execute("INSERT INTO monitor_log VALUES (current_date, 1, 1, ?)", [alarm])
+            con.execute("INSERT INTO monitor_log VALUES ('gold', current_date, 1, 1, ?)", [alarm])
             con.execute("DELETE FROM retrain_log")
             if last_retrain:
-                con.execute("INSERT INTO retrain_log VALUES (?)", [last_retrain])
+                con.execute("INSERT INTO retrain_log VALUES ('gold', ?), ('silver', ?)", [last_retrain, days[-1]])
         return "challenger ran" in project.run("monitoring/retrain_if_needed.py").stdout
 
     assert not retrains(alarm=False)
     assert retrains(alarm=True)                            # never retrained before
-    assert one(project.db, "SELECT MAX(data_day) FROM retrain_log") == (days[-1].date(),)
     assert not retrains(alarm=True, last_retrain=days[-20])     # 19 trading days ago
-    assert retrains(alarm=True, last_retrain=days[-21])         # 20 trading days ago
+    assert retrains(alarm=True, last_retrain=days[-21])         # 20 trading days ago, and silver's does not count
 
-    challenger.write_text("raise SystemExit(1)")           # a failed run is tried again tomorrow
-    with duckdb.connect(project.db) as con:
-        con.execute("DELETE FROM retrain_log")
+    challenger.write_text("raise SystemExit(1)")           # a failed run stops here, and is tried again tomorrow
     assert project.run("monitoring/retrain_if_needed.py", check=False).returncode != 0
-    assert one(project.db, "SELECT COUNT(*) FROM retrain_log") == (0,)
 
 
 def check_saved_results(project):
@@ -157,6 +149,8 @@ def check_saved_results(project):
         assert (len(saved), commodity, day, outcome, version, old) == (1, "gold", newest, "reset", 2, None)
         assert new > 0 and naive > 0
         con.execute("DELETE FROM retrain_result")
+        # a challenger starts the 20-day wait, also when it is run by hand
+        assert con.execute("SELECT * FROM retrain_log").fetchall() == [("gold", newest)]
 
     for _ in range(2):          # a second run adds nothing twice
         project.run("scripts/copy_old_results.py")

@@ -16,10 +16,11 @@ FROM (
     SELECT date, LEAD(close, {HORIZON}) OVER (ORDER BY date) AS actual
     FROM {commodity.daily_table}
 ) AS f
-WHERE p.made_on = f.date
+WHERE p.commodity = ?
+  AND p.made_on = f.date
   AND p.actual_price IS NULL
   AND f.actual IS NOT NULL
-""")
+""", [commodity.name])
 con.execute(f"""
 UPDATE forecast_range AS r
 SET actual_price = f.actual,
@@ -28,9 +29,10 @@ FROM (
     SELECT date, LEAD(close, {HORIZON}) OVER (ORDER BY date) AS actual
     FROM {commodity.daily_table}
 ) AS f
-WHERE r.made_on = f.date
+WHERE r.commodity = ?
+  AND r.made_on = f.date
   AND r.actual_price IS NULL
   AND f.actual IS NOT NULL
-""")
-print(con.execute("SELECT * FROM prediction_log ORDER BY made_on, model").df())
+""", [commodity.name])
+print(con.execute("SELECT * EXCLUDE (commodity, source, model_version) FROM prediction_log WHERE commodity = ? ORDER BY made_on, model", [commodity.name]).df())
 con.close()

@@ -69,7 +69,10 @@ if promote:
 
 version = int(version if promote else champ.version)       # in use from now on
 con = duckdb.connect(DB_PATH)       # the live API cannot see MLflow, so the result goes here too
-con.execute("INSERT INTO retrain_result VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+con.execute("INSERT INTO retrain_log (commodity, data_day) VALUES (?, ?)",       # starts the wait, even if it lost
+            [commodity.name, data_day])
+con.execute("""INSERT INTO retrain_result (run_id, commodity, data_day, outcome, champion_version, new_error_usd,
+                                           old_error_usd, naive_error_usd) VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
             [run.info.run_id, commodity.name, data_day, outcome, version,
              chall_mae, metrics.get("champ_mae"), naive_mae])
 con.close()

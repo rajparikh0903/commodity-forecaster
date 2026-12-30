@@ -105,6 +105,7 @@ def test_wait_is_the_live_one():
 def test_drift_check_is_the_live_one(project):
     project.run("ingestion/build_dataset.py")
     project.run("features/build_features.py")
+    project.run("predictions/create_log.py")
     project.run("monitoring/check_drift.py")
 
     with duckdb.connect(project.db, read_only=True) as con:
@@ -124,7 +125,8 @@ def test_error_alarm_is_the_live_one(project, size, miss, alarm):
     with duckdb.connect(project.db) as con:
         for i, (m, p) in enumerate(zip(moved, pred)):
             for model, forecast in [("lgbm", p), ("naive", 0)]:
-                con.execute("INSERT INTO prediction_log VALUES (DATE '2025-01-01' + ?, ?, 5, 1000, ?, ?, ?)",
+                con.execute("INSERT INTO prediction_log (commodity, made_on, model, horizon, base_price, pred_price, actual_price, abs_error) "
+                            "VALUES ('gold', DATE '2025-01-01' + ?, ?, 5, 1000, ?, ?, ?)",
                             [i, model, 1000 * (1 + forecast), 1000 * (1 + m), 1000 * abs(m - forecast)])
 
     project.run("monitoring/check_error.py")

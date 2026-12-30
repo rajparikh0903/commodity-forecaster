@@ -9,6 +9,7 @@ export const RANGE_LEVEL = 80;            // settings.yaml: ensemble.range_level
 export const TAKEOVER_DAYS = 120;         // settings.yaml: ensemble.takeover_days
 
 // Forecasts made before this day were filled in afterwards, so they are backtests.
+// Used only when the data does not say how a forecast was made.
 export const PRODUCTION_START = "2026-12-18";
 
 export const MINIMUM_FOR_INTERVAL = 30;   // with fewer results an interval says nothing useful

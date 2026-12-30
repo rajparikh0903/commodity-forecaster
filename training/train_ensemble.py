@@ -33,7 +33,7 @@ def needs_training(commodity, max_age_days, rows_needed):
         if version.tags.get("sklearn") != sklearn.__version__:
             return f"{name} was saved by another scikit-learn version"
     con = duckdb.connect(DB_PATH, read_only=True)
-    rows = con.execute("SELECT COUNT(*) FROM forecast_range").fetchone()[0]
+    rows = con.execute("SELECT COUNT(*) FROM forecast_range WHERE commodity = ?", [commodity.name]).fetchone()[0]
     con.close()
     if rows < rows_needed:
         return f"the range needs {rows_needed} past forecasts, found {rows}"
@@ -105,8 +105,8 @@ def main():
     # OR IGNORE: a forecast that was really made on its day is never replaced
     con.execute("""
         INSERT OR IGNORE INTO forecast_range
-            (made_on, model, source, base_price, pred_price, pred_vol)
-        SELECT date, 'ensemble', 'backtest', close, pred_price, pred_vol FROM past""")
+            (commodity, made_on, model, source, base_price, pred_price, pred_vol)
+        SELECT ?, date, 'ensemble', 'backtest', close, pred_price, pred_vol FROM past""", [commodity.name])
     con.close()
     print({k: round(v, 2) for k, v in metrics.items()},
           f"over the last {len(known)} scored days")

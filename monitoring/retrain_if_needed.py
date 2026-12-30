@@ -20,8 +20,8 @@ con = duckdb.connect(DB_PATH, read_only=True)
 def todays_alarm(table, column):
     """Latest result of today's check."""
     row = con.execute(
-        f"SELECT {column} FROM {table} WHERE checked_on = current_date "
-        "ORDER BY rowid DESC LIMIT 1"
+        f"SELECT {column} FROM {table} WHERE commodity = ? AND checked_on = current_date "
+        "ORDER BY rowid DESC LIMIT 1", [commodity.name]
     ).fetchone()
     if row is None:
         raise SystemExit(f"No check for today in {table}. Run the monitoring scripts first.")
@@ -30,8 +30,7 @@ def todays_alarm(table, column):
 
 error_alarm = todays_alarm("monitor_log", "error_alarm")
 drift_alarm = todays_alarm("drift_log", "drift_alarm")
-newest_day = con.execute(f"SELECT MAX(date) FROM {commodity.features_table}").fetchone()[0]
-last_retrain = con.execute("SELECT MAX(data_day) FROM retrain_log").fetchone()[0]
+last_retrain = con.execute("SELECT MAX(data_day) FROM retrain_log WHERE commodity = ?", [commodity.name]).fetchone()[0]
 days_since = con.execute(f"SELECT COUNT(*) FROM {commodity.features_table} WHERE date > ?",
                          [last_retrain]).fetchone()[0]     # trading days
 con.close()   # release the database before the challenger opens it
@@ -43,7 +42,4 @@ elif last_retrain is not None and days_since < WAIT:
 else:
     print(f"retraining (error alarm: {error_alarm}, drift alarm: {drift_alarm})")
     subprocess.run([sys.executable, "training/challenger.py", "--commodity", commodity.name], check=True)
-    # counted from here even if the challenger lost, as in evaluation/retraining.py
-    con = duckdb.connect(DB_PATH)
-    con.execute("INSERT INTO retrain_log VALUES (?)", [newest_day])
-    con.close()
+    # it writes the day to retrain_log, so the wait starts even if it lost, as in evaluation/retraining.py

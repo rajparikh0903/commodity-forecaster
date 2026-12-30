@@ -67,7 +67,7 @@ def test_range_is_scored_when_the_real_price_arrives(project):
         for i, source, low, high in [(-10, "live", 0, 1e6), (-9, "live", 0, 1),
                                      (-8, "backtest", None, None), (-1, "live", 0, 1e6)]:
             con.execute("""INSERT INTO forecast_range VALUES
-                (?, 'ensemble', ?, 1, 1, 1, 0.8, ?, ?, NULL, NULL)""",
+                ('gold', ?, 'ensemble', ?, 1, 1, 1, 0.8, ?, ?, NULL, NULL)""",
                         [days[i][0], source, low, high])
 
     project.run("predictions/fill_actuals.py")

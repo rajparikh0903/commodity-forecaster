@@ -39,17 +39,11 @@ for metric in result.dict()["metrics"]:
 if round(share * len(DRIFT_FEATURES)) != sum(drifted.values()) or set(drifted) != set(DRIFT_FEATURES):
     raise RuntimeError(f"the drift report does not add up: {share:.0%} of inputs, but {drifted}")
 
-con.execute("""CREATE TABLE IF NOT EXISTS drift_log (
-    checked_on DATE, drift_share DOUBLE, drift_alarm BOOLEAN)""")
-con.execute("INSERT INTO drift_log VALUES (current_date, ?, ?)", [share, alarm])
-con.execute("""CREATE TABLE IF NOT EXISTS drift_detail (
-    commodity VARCHAR, checked_on DATE,
-    input VARCHAR,       -- one row for each input that was checked
-    drifted BOOLEAN,
-    PRIMARY KEY (commodity, checked_on, input))""")
+con.execute("INSERT INTO drift_log (commodity, checked_on, drift_share, drift_alarm) VALUES (?, current_date, ?, ?)",
+            [commodity.name, share, alarm])
 # a second check on the same day replaces the first
 con.execute("DELETE FROM drift_detail WHERE commodity = ? AND checked_on = current_date", [commodity.name])
-con.executemany("INSERT INTO drift_detail VALUES (?, current_date, ?, ?)",
+con.executemany("INSERT INTO drift_detail (commodity, checked_on, input, drifted) VALUES (?, current_date, ?, ?)",
                 [[commodity.name, name, is_drifted] for name, is_drifted in drifted.items()])
 con.close()
 

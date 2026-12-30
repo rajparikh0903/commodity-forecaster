@@ -94,8 +94,9 @@ def all_forecasts(commodity=COMMODITY):
     """One dictionary per day, oldest first, with prices in whole cents, as on the dashboard."""
     if not db.has_table("prediction_log"):
         raise NoData("There are no forecasts yet.")
+    source = "MAX(source)" if db.has_column("prediction_log", "source") else "NULL"
     rows = db.query(f"""
-        SELECT made_on, MAX(base_price) AS naive, MAX(actual_price) AS actual,
+        SELECT made_on, {source} AS source, MAX(base_price) AS naive, MAX(actual_price) AS actual,
                MAX(pred_price) FILTER (model = 'lgbm') AS lgbm,
                MAX(pred_price) FILTER (model = 'ensemble') AS ensemble
         FROM {db.rows_of("prediction_log", commodity)} GROUP BY made_on ORDER BY made_on
@@ -108,7 +109,8 @@ def all_forecasts(commodity=COMMODITY):
 
 
 def is_live(forecast):
-    return forecast["made_on"] >= FIRST_LIVE_DAY
+    """Made on its day. A database from before the change does not say so, but its date does."""
+    return forecast["source"] == "live" if forecast["source"] else forecast["made_on"] >= FIRST_LIVE_DAY
 
 
 def split(settled):

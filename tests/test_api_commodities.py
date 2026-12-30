@@ -129,7 +129,6 @@ def test_no_commodity_is_named_in_the_code():
     """Names belong in the config. The database change may name gold, because every old row is gold's."""
     root = Path(__file__).resolve().parents[1]
     allowed = {"predictions/create_log.py", "evaluation/assistant/frozen.py",      # the second one: test data
-               "predictions/backfill.py", "predictions/fill_missing.py",
                "api/assistant/simple.py", "api/assistant/language.py"}             # words in questions
     folders = ["api", "ingestion", "features", "training", "predictions", "monitoring", "registry", "evaluation", "pipelines", "scripts"]
     files = [root / "common.py", root / "commodities.py", *(p for f in folders for p in (root / f).rglob("*.py"))]

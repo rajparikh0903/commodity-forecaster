@@ -13,6 +13,7 @@ export interface ForecastRecord {
   ensemble: number | null;
   actual: number | null;
   range: PriceRange | null;
+  source?: string;       // "live", "late" for a missed day, or "backtest". Missing in older data.
 }
 
 export interface Forecast extends ForecastRecord {
@@ -69,7 +70,7 @@ export function buildDataset(records: ForecastRecord[]): Dataset {
     return {
       ...record, index, from, to, due: sessions[to] ?? lastClose, settled: actual !== null, misses,
       closer: lead === null ? null : lead > 0 ? "lgbm" : lead < 0 ? "naive" : "tie",
-      isLive: record.madeOn >= PRODUCTION_START
+      isLive: record.source ? record.source === "live" : record.madeOn >= PRODUCTION_START
     };
   });
   const closes = new Array<number | null>(sessions.length).fill(null);

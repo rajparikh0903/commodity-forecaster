@@ -67,7 +67,8 @@ def main():
         rows += old_results(MlflowClient(), commodity, days)
     con.execute("BEGIN")
     for row in rows:
-        con.execute(f"INSERT INTO {TABLE} VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING", row)
+        con.execute(f"""INSERT INTO {TABLE} (run_id, commodity, data_day, outcome, champion_version, new_error_usd,
+                        old_error_usd, naive_error_usd) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING""", row)
     if row_counts(con) != before:
         con.execute("ROLLBACK")
         raise SystemExit("another table changed its row count, nothing was saved")

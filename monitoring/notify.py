@@ -18,17 +18,17 @@ from common import DB_PATH
 LABEL = "alarm"
 
 
-def latest_today(con, table, columns):
+def latest_today(con, table, columns, commodity):
     return con.execute(
-        f"SELECT {columns} FROM {table} WHERE checked_on = current_date "
-        "ORDER BY rowid DESC LIMIT 1").fetchone()
+        f"SELECT {columns} FROM {table} WHERE commodity = ? AND checked_on = current_date "
+        "ORDER BY rowid DESC LIMIT 1", [commodity.name]).fetchone()
 
 
-def build_message():
+def build_message(commodity):
     """Return the text to send, or None when there is nothing to report."""
     con = duckdb.connect(DB_PATH, read_only=True)
-    error = latest_today(con, "monitor_log", "error_alarm, lgbm_mape, naive_mape")
-    drift = latest_today(con, "drift_log", "drift_alarm, drift_share")
+    error = latest_today(con, "monitor_log", "error_alarm, lgbm_mape, naive_mape", commodity)
+    drift = latest_today(con, "drift_log", "drift_alarm, drift_share", commodity)
     con.close()
     lines = []
     if error and error[0]:
@@ -63,8 +63,7 @@ def send(title, message, label):
 
 
 def main():
-    arguments("Report today's alarms.").parse_args()
-    message = build_message()
+    message = build_message(arguments("Report today's alarms.").parse_args().commodity)
     if message is None:
         print("no alarms, nothing to send")
         return

@@ -122,6 +122,18 @@ def test_silver_in_the_database_changes_no_answer(db, tmp_path, monkeypatch, nam
     assert LOOKUPS[name](**inputs) == alone
 
 
+def test_a_missed_day_does_not_count_as_live(db):
+    before = lookups.get_track_record()["live"]
+    with duckdb.connect(db) as con:
+        con.execute("ALTER TABLE prediction_log ADD COLUMN source VARCHAR")
+        con.execute("UPDATE prediction_log SET source = CASE WHEN made_on < '2026-12-18' THEN 'backtest' ELSE 'live' END")
+    assert lookups.get_track_record()["live"] == before
+    with duckdb.connect(db) as con:
+        con.execute("UPDATE prediction_log SET source = 'late' WHERE made_on = ?", [SETTLED[-1][0]])
+    assert lookups.get_track_record()["live"] == before - 1
+    assert lookups.get_forecast(str(SETTLED[-1][0]))["live"] is False
+
+
 # --- G2: several checks on one day, and what the monitoring says ---
 
 def test_the_last_check_of_a_day_counts(db):

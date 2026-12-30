@@ -125,3 +125,10 @@ test("odd details of an answer are dropped", () => {
   expect(odd).toMatchObject({ source: "fixed", opening: null, note: null, dataUntil: null, evidence: [{ title: "Odd facts", link: "/monitoring", facts: [] }] });
   expect(readAnswer({ ...goodAnswer, evidence: "none" }).evidence).toEqual([]);
 });
+
+test("the API says whether a forecast was made live; its date decides only for older data", () => {
+  const live = (madeOn: string, source?: string | null) =>
+    buildDataset(recordsFromApi([row({ made_on: madeOn, model: "lgbm", source }), row({ made_on: madeOn, model: "naive", source })], TODAY)).forecasts[0]?.isLive;
+  expect([live("2026-12-22", "live"), live("2026-12-22", "late"), live("2026-12-22", "backtest"), live("2026-12-17", "live")]).toEqual([true, false, false, true]);
+  expect([live("2026-12-22"), live("2026-12-22", null), live("2026-12-17")]).toEqual([true, true, false]);
+});
