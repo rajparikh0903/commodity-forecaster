@@ -48,20 +48,25 @@ def github(path, data=None):
         return json.load(response)
 
 
+def send(title, message, label):
+    """Print the message and, in GitHub Actions, open an issue unless one with this label is open."""
+    print(message)
+    if os.getenv("GITHUB_ACTIONS") != "true" or not os.getenv("GITHUB_TOKEN"):
+        return
+    # one open issue is enough; do not open a new one every day
+    if github(f"issues?labels={label}&state=open"):
+        print(f"an issue with the label {label} is already open")
+        return
+    github("issues", {"title": title, "body": message, "labels": [label]})
+    print("opened a GitHub issue")
+
+
 def main():
     message = build_message()
     if message is None:
         print("no alarms, nothing to send")
         return
-    print(message)
-    if os.getenv("GITHUB_ACTIONS") != "true" or not os.getenv("GITHUB_TOKEN"):
-        return
-    # one open issue is enough; do not open a new one every day
-    if github(f"issues?labels={LABEL}&state=open"):
-        print("an alarm issue is already open")
-        return
-    github("issues", {"title": "Model alarm", "body": message, "labels": [LABEL]})
-    print("opened a GitHub issue")
+    send("Model alarm", message, LABEL)
 
 
 if __name__ == "__main__":

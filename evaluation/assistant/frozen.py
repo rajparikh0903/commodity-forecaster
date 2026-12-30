@@ -3,6 +3,7 @@
 The forecasts are the dated copy that is already public in frontend/src/data/savedHistory.ts.
 Everything about checks, retraining and price ranges is TEST DATA: invented, not real results.
 """
+import os
 import re
 from datetime import date
 from pathlib import Path
@@ -56,3 +57,11 @@ def make(path):
             con.execute("INSERT INTO forecast_range VALUES (?, 'ensemble', 0.8, ?, ?, ?)",
                         [day, round(close * 0.97, 2), round(close * 1.03, 2), None if i > 5 else i != 2])
     return str(path)
+
+
+def use(folder):
+    """Make the frozen database and let the assistant read it instead of the live data."""
+    path = os.environ["COMMODITY_DB"] = make(Path(folder) / "frozen.duckdb")
+    for name in ("HF_TOKEN", "HF_DATASET"):
+        os.environ.pop(name, None)
+    return path
