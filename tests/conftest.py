@@ -14,7 +14,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 CODE = ["configs", "ingestion", "features", "training", "predictions",
-        "monitoring", "registry", "scripts"]
+        "monitoring", "registry", "scripts", "evaluation"]
 
 
 class Project:
