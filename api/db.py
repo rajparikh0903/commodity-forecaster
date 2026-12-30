@@ -8,14 +8,28 @@ from api import cloud
 from common import DB_PATH
 
 
-def query(sql, params=()):
-    """Run one read-only query and return the rows as dictionaries."""
+def database():
+    """Path of the database file. New data in the cloud gets a new path."""
     if cloud.configured():
         path = cloud.db_path()
         if path is None:
             raise HTTPException(503, "could not fetch the data, try again shortly")
-    else:
-        path = os.getenv("COMMODITY_DB", DB_PATH)
+        return path
+    return os.getenv("COMMODITY_DB", DB_PATH)
+
+
+def version():
+    """Changes whenever the data does."""
+    path = database()
+    try:
+        return path, os.stat(path).st_mtime_ns
+    except OSError:
+        return path, None
+
+
+def query(sql, params=()):
+    """Run one read-only query and return the rows as dictionaries."""
+    path = database()
     try:
         con = duckdb.connect(path, read_only=True)
     except duckdb.Error:

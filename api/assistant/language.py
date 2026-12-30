@@ -9,6 +9,8 @@ import unicodedata
 LINES = {
     "hindi": {"lang": "hi", "text": "जवाब आसान अंग्रेज़ी में है।"},
     "gujarati": {"lang": "gu", "text": "જવાબ સરળ અંગ્રેજીમાં છે."},
+    # any other writing system
+    "other": {"lang": "en", "text": "I can read English, Hindi and Gujarati, and I answer in simple English."},
     "hinglish": {"lang": "hi-Latn", "text": "Jawab simple English mein hai."},
 }
 
@@ -71,4 +73,6 @@ def read(question):
         for pattern, english in HINGLISH.items():
             text = re.sub(rf"\b(?:{pattern})\b", english, text)
         return "hinglish", text
+    if any(ch.isalpha() and "LATIN" not in unicodedata.name(ch, "LATIN") for ch in text):
+        return "other", text
     return None, text

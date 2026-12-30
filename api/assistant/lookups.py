@@ -372,7 +372,7 @@ def fact_values(commodity=COMMODITY):
     }
 
 
-def get_project_facts(topic, commodity=COMMODITY):
+def get_project_facts(topic=None, commodity=COMMODITY):
     """One short text about the project, its long-run tests or a word."""
     one_of(commodity, COMMODITIES, "commodity")
     fact = facts()["topics"][one_of(topic, tuple(facts()["topics"]), "topic")]

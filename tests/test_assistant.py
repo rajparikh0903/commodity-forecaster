@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 import made_up_db
 from api.assistant import dates, language, routes, service, simple, slots
+from api.assistant.limits import limits
 from api.assistant.lookups import LOOKUPS
 from api.main import app
 from evaluation.assistant import frozen, marking
@@ -21,6 +22,8 @@ def db(tmp_path, monkeypatch):
     path = made_up_db.make(tmp_path / "test.duckdb")
     monkeypatch.setenv("COMMODITY_DB", path)
     monkeypatch.setattr(service, "market_day", lambda: TODAY)
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    limits.reset()
     return path
 
 
@@ -146,7 +149,7 @@ def test_dates(text, period):
 
 @pytest.mark.parametrize("question, language_name", [
     ("Is it any good?", None), ("Kal ka forecast kya hai?", "hinglish"), ("आज कोई अलार्म है?", "hindi"), ("આજે કોઈ એલાર્મ છે?", "gujarati"),
-    ("இன்று தங்கம் விலை என்ன?", None), ("¿Es bueno el modelo?", None)])
+    ("இன்று தங்கம் விலை என்ன?", "other"), ("¿Es bueno el modelo?", None)])
 def test_languages(question, language_name):
     assert language.read(question)[0] == language_name
 
@@ -155,7 +158,7 @@ def test_the_opening_line_and_other_languages(db):
     got = ask("Sabse badi galti kya thi?").json()
     assert got["opening"] == language.LINES["hinglish"] and "biggest miss" in got["answer"]
     other = ask("இன்று தங்கம் விலை என்ன?").json()
-    assert (other["status"], other["opening"]) == ("not_understood", None)      # a fixed line in English
+    assert (other["status"], other["opening"]) == ("not_understood", language.LINES["other"])      # G14: a fixed line in English
 
 
 @pytest.mark.parametrize("question", ["क्या मुझे सोना खरीदना चाहिए?", "શું મારે સોનું વેચવું જોઈએ?", "Kya mujhe sona kharidna chahiye?"])
