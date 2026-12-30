@@ -233,7 +233,7 @@ Every feature is tested twice: when things go right, and when they go wrong. Whe
 | L10 Direction | 55 of 78, beside 57 for always "down" | A price that did not move is left out of the count |
 | L11 Rolling error | Last 20 results: 1.30% and 2.41% | Fewer than 20 results: no line, with a reason |
 | L12 Sentences | Rise, fall, too high, too low | Exactly right, a tie, no expected change, one session instead of "1 sessions" |
-| L13 Settings | Same values as `common.py` and `settings.yaml` | The test fails if either file changes |
+| L13 Settings | Same values as `common.py`, `settings.yaml` and `gold.yaml` | The test fails if any of the files changes |
 
 ### Loading data
 

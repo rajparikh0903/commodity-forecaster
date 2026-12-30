@@ -6,6 +6,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from commodities import load
 from evaluation import results
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -62,8 +63,8 @@ def test_the_retraining_table_matches():
 def test_saving_one_section_keeps_the_others(tmp_path, monkeypatch):
     monkeypatch.setattr(results, "PATH", tmp_path / "results.json")
     df = pd.DataFrame({"date": pd.to_datetime(["2026-12-17", "2026-12-18"])})
-    results.save("a", df, {"x": 1})
-    results.save("b", df, {"x": 2})
-    results.save("a", df, {"x": 3})
+    results.save(load("gold"), "a", df, {"x": 1})
+    results.save(load("gold"), "b", df, {"x": 2})
+    results.save(load("gold"), "a", df, {"x": 3})
     saved = json.loads(results.PATH.read_text())["gold"]
     assert (saved["a"]["x"], saved["b"]["x"], saved["a"]["data_until"]) == (3, 2, "2026-12-18")

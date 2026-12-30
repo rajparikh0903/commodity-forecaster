@@ -38,7 +38,7 @@ def make_price_model():
 
 
 def make_volatility_model():
-    """Predicts the log of how much gold will jump around over the next 5 days."""
+    """Predicts the log of how much the price will jump around over the next 5 days."""
     ridge = make_pipeline(StandardScaler(), RidgeCV(np.logspace(0, 5, 20)))
     return VotingRegressor([("ridge", ridge), ("extra_trees", extra_trees()),
                             ("neighbours", neighbours())])

@@ -1,9 +1,15 @@
 import os
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # project folder
+
 import pandas as pd
 import yfinance as yf
 
-PATH = "data/raw/gold.csv"
-TICKER = "GC=F"
+from commodities import arguments
+
+commodity = arguments("Download one commodity's prices.").parse_args().commodity
+PATH, TICKER = commodity.raw_path, commodity.ticker
 
 # 1. Decide where to start: full history first time, else last date minus 5 days
 if os.path.exists(PATH):
@@ -34,4 +40,4 @@ tmp = PATH + ".tmp"
 df.to_csv(tmp)
 os.replace(tmp, PATH)
 
-print(f"gold: {len(df)} rows, last date {df.index.max().date()}")
+print(f"{commodity.name}: {len(df)} rows, last date {df.index.max().date()}")

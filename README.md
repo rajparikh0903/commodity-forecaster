@@ -20,7 +20,7 @@ A small API serves the forecasts, and a dashboard shows them on three screens: t
 
 | Folder | What goes here |
 |---|---|
-| `configs/` | `settings.yaml` holds the monitoring thresholds, the champion/challenger window and the ensemble and range settings. `commodities/` describes each commodity (not read by the code yet). `free_only.yaml` lists every package and service in use, all of them free. |
+| `configs/` | `settings.yaml` holds the monitoring thresholds, the champion/challenger window and the ensemble and range settings. `commodities/` describes each commodity: ticker, unit, main model and limits. `free_only.yaml` lists every package and service in use, all of them free. |
 | `data/raw/` | Data as downloaded. |
 | `data/processed/` | Reserved for cleaned data files. |
 | `data/duckdb/` | The DuckDB database file (prices, features, prediction log). |
@@ -37,7 +37,7 @@ A small API serves the forecasts, and a dashboard shows them on three screens: t
 | `frontend/` | React and TypeScript dashboard. See [frontend/README.md](frontend/README.md). |
 | `docker/` | Dockerfile and docker-compose for the API. |
 | `tests/` | pytest tests, also run by GitHub Actions on each push. |
-| `common.py` | The commodity name, forecast horizon, feature list and file paths. |
+| `common.py`, `commodities.py` | What is the same for every commodity (horizon, inputs, paths), and what differs. |
 | `notebooks/`, `scripts/` | Space for experiments and helper scripts. |
 
 ## Setup
@@ -63,16 +63,16 @@ setx PYTHONUTF8 1        # all new windows from now on
 A fresh clone has no data and no model. Run these once, from the project folder, with the virtual environment active:
 
 ```bash
-python ingestion/fetch_prices.py
+python ingestion/fetch_prices.py --commodity gold
 python ingestion/fetch_usdinr.py
 python ingestion/fetch_fred.py
-python ingestion/build_dataset.py
-python features/build_features.py
+python ingestion/build_dataset.py --commodity gold
+python features/build_features.py --commodity gold
 python predictions/create_log.py
-python training/train_lgbm.py        # registers version 1
-python registry/set_champion.py 1
-python training/challenger.py        # replaces it with a version that can be tested fairly
-python training/train_ensemble.py    # ensemble and price range
+python training/train_lgbm.py --commodity gold        # registers version 1
+python registry/set_champion.py --commodity gold 1
+python training/challenger.py --commodity gold        # replaces it with a version that can be tested fairly
+python training/train_ensemble.py --commodity gold    # ensemble and price range
 ```
 
 These steps are for a new copy only.
@@ -94,7 +94,7 @@ python pipelines/daily_ingest.py
 To compare the ensemble with LightGBM, and see how often the range held:
 
 ```bash
-python predictions/scoreboard.py
+python predictions/scoreboard.py --commodity gold
 ```
 
 LightGBM stays the main forecast until the ensemble has the lower error over 120 scored days. Shorter tests are mostly luck: in past data the ensemble won only 67% of 40-day windows, but 84% of 120-day windows.
@@ -110,8 +110,8 @@ mlflow ui --backend-store-uri sqlite:///mlflow.db
 Two tests, run by hand, check whether the forecasts beat the naive "price stays the same" forecast for real or by luck. Each takes a few minutes.
 
 ```bash
-python evaluation/monte_carlo.py     # is the edge real, or luck?
-python evaluation/sensitivity.py     # do small changes change the answer?
+python evaluation/monte_carlo.py --commodity gold     # is the edge real, or luck?
+python evaluation/sensitivity.py --commodity gold     # do small changes change the answer?
 ```
 
 The main results are saved in `evaluation/results.json`, which the dashboard and the assistant read. A test fails if this page says something else.
@@ -138,8 +138,8 @@ Limits: the settings are compared on the same years they are scored on, so the b
 ## When should the model be retrained?
 
 ```bash
-python evaluation/retraining.py                      # about 4 minutes
-python evaluation/retraining.py --first-year 2016    # another starting year
+python evaluation/retraining.py --commodity gold                      # about 4 minutes
+python evaluation/retraining.py --commodity gold --first-year 2016    # another starting year
 ```
 
 This replays gold day by day from 2012 to 18 December 2026 (3,763 days) and compares five rules for retraining LightGBM. As in the live system, a new model only takes over if it beats the old one and naive over 40 days.

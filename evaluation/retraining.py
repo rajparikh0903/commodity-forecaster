@@ -1,6 +1,6 @@
 """Retraining experiment: when should the model be replaced?
 
-    python evaluation/retraining.py                  # a few minutes
+    python evaluation/retraining.py --commodity gold                  # a few minutes
 
 Replays the past day by day. Each day LightGBM makes a forecast, then a rule decides
 whether to retrain. A new model is used from the next day on. The rules are compared
@@ -75,13 +75,13 @@ def fit_and_forecast(df, make_model, end):
 class History:
     """The past, and what a model trained on any day would have forecast."""
 
-    def __init__(self, df, first_year, cfg, make_model=make_lgbm, pool=None):
+    def __init__(self, df, first_year, cfg, limit, make_model=make_lgbm, pool=None):
         pool = pool or Parallel(n_jobs=1)
         self.first = int(np.argmax(df["date"].dt.year >= first_year))   # first replayed day
         self.size = len(df)
         self.moved, self.price = df[TARGET].to_numpy(), df["close"].to_numpy()
         self.window = cfg["monitoring"]["rolling_window_days"]
-        self.limit = cfg["monitoring"]["retrain_threshold"]
+        self.limit = limit              # alarm above this error, from the commodity's config
         self.test_days = cfg["registry"]["compare_window_days"]
 
         month = df["date"].dt.to_period("M")
@@ -205,11 +205,11 @@ def main():
     with open("configs/settings.yaml") as f:
         cfg = yaml.safe_load(f)
 
-    df = load_features()
+    df = load_features(args.commodity)
     year = df["date"].dt.year.to_numpy()
     periods = list(dict.fromkeys([args.first_year, max(args.first_year, RECENT_YEAR)]))
     with Parallel(n_jobs=args.jobs) as pool:
-        history = History(df, args.first_year, cfg, pool=pool)
+        history = History(df, args.first_year, cfg, args.commodity.retrain_threshold, pool=pool)
 
     print(f"Edge over naive, {history.size - history.first} days up to {df['date'].iloc[-1].date()}")
     print("beats: share of 10,000 redrawn histories where the rule is better")
@@ -228,7 +228,7 @@ def main():
                        "retrains": int(table.loc[r, "retrains"])} for r in kept]
 
     if args.first_year == FIRST_YEAR:
-        results.save("retraining", df, {"first_year": args.first_year, "days": int(history.size - history.first),
+        results.save(args.commodity, "retraining", df, {"first_year": args.first_year, "days": int(history.size - history.first),
                                         "in_use": {"rule": "drift or error", "wait_days": SETUPS["2. As live"]["wait"]},
                                         "rules": rules})
 

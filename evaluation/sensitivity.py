@@ -1,6 +1,6 @@
 """Sensitivity test: how much do the results change when something small changes?
 
-    python evaluation/sensitivity.py                 # a few minutes
+    python evaluation/sensitivity.py --commodity gold                 # a few minutes
 
 A. Settings: retrain with other settings, random seeds and lengths of history.
 B. Clues: shuffle or nudge one clue at a time.
@@ -118,7 +118,7 @@ def main():
     with open("configs/settings.yaml") as f:
         cfg = yaml.safe_load(f)["ensemble"]
 
-    df = load_features()
+    df = load_features(args.commodity)
     late = late_clues(df)
     years = range(args.first_year, df["date"].dt.year.max() + 1)
     trials = [(name, changes, None) for name in SETTINGS for changes in SETTINGS[name]]
@@ -141,7 +141,7 @@ def main():
 
     if args.first_year == FIRST_YEAR:       # the edge over all years, for every setting tried
         tried = {m: [r[0] for (name, _, days), r in zip(trials, scores) if name == m and not days] for m in SETTINGS}
-        results.save("settings", df, {m: {"lowest_edge_percent": round(min(e), 1), "highest_edge_percent": round(max(e), 1)}
+        results.save(args.commodity, "settings", df, {m: {"lowest_edge_percent": round(min(e), 1), "highest_edge_percent": round(max(e), 1)}
                                       for m, e in tried.items()})
 
     price = df["close"].iloc[-1]

@@ -5,9 +5,9 @@ WORKDIR /app
 COPY requirements-api.txt .
 RUN pip install --no-cache-dir -r requirements-api.txt
 
-COPY common.py .
+COPY common.py commodities.py .
 COPY api/ api/
-COPY configs/settings.yaml configs/
+COPY configs/ configs/
 COPY evaluation/results.json evaluation/
 
 # the database is not baked into the image; mount its folder here

@@ -2,15 +2,17 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # project folder
 
+from commodities import arguments
 from common import DB_PATH
 import duckdb
 import yaml
 
+commodity = arguments("Is the error of the last forecasts too high?").parse_args().commodity
 with open("configs/settings.yaml") as f:
     cfg = yaml.safe_load(f)["monitoring"]
 
 WINDOW = cfg["rolling_window_days"]
-MAX_MAPE = cfg["retrain_threshold"] * 100      # 0.03 -> 3%
+MAX_MAPE = commodity.retrain_threshold * 100      # 0.03 -> 3%
 
 
 con = duckdb.connect(DB_PATH)

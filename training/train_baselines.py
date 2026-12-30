@@ -2,17 +2,19 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # project folder
 
-from common import DB_PATH, HORIZON as H, MODEL_NAME, TRACKING_URI
+from commodities import arguments
+from common import DB_PATH, HORIZON as H, TRACKING_URI
 import duckdb, mlflow, numpy as np
 from statsmodels.tsa.arima.model import ARIMA
 
 SPLIT = "2024-01-01"
+commodity = arguments("Test the simple forecasts, naive and ARIMA.").parse_args().commodity
 
 mlflow.set_tracking_uri(TRACKING_URI)
-mlflow.set_experiment(MODEL_NAME)
+mlflow.set_experiment(commodity.model_name)
 
 con = duckdb.connect(DB_PATH, read_only=True)
-df = con.execute("SELECT date, close FROM gold_daily ORDER BY date").df()
+df = con.execute(f"SELECT date, close FROM {commodity.daily_table} ORDER BY date").df()
 con.close()
 
 y = df["close"].reset_index(drop=True)

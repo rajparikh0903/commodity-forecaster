@@ -2,10 +2,12 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # project folder
 
+from commodities import arguments
 from common import DB_PATH
 import duckdb
 import yaml
 
+commodity = arguments("How good are the saved forecasts?").parse_args().commodity
 with open("configs/settings.yaml") as f:
     cfg = yaml.safe_load(f)["ensemble"]
 

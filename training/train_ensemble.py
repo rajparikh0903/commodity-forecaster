@@ -1,7 +1,7 @@
 """Train the ensemble and volatility models when they are missing or out of date.
 
-    python training/train_ensemble.py            # only if needed (daily run)
-    python training/train_ensemble.py --force    # always
+    python training/train_ensemble.py --commodity gold            # only if needed (daily run)
+    python training/train_ensemble.py --commodity gold --force    # always
 """
 import sys
 import time
@@ -15,15 +15,15 @@ import pandas as pd
 import sklearn
 import yaml
 
-from common import (DB_PATH, ENSEMBLE_NAME, FEATURES, HORIZON, MODEL_NAME, TARGET,
-                    TRACKING_URI, VOL_FEATURES, VOL_TARGET, VOLATILITY_NAME)
+from commodities import arguments
+from common import DB_PATH, FEATURES, HORIZON, TARGET, TRACKING_URI, VOL_FEATURES, VOL_TARGET
 from training.ensemble import (champion_version, make_price_model,
                                make_volatility_model, save_model)
 
 
-def needs_training(max_age_days, rows_needed):
+def needs_training(commodity, max_age_days, rows_needed):
     """The reason to train now, or None."""
-    for name in (ENSEMBLE_NAME, VOLATILITY_NAME):
+    for name in (commodity.ensemble_name, commodity.volatility_name):
         version = champion_version(name)
         if version is None:
             return f"{name} does not exist yet"
@@ -62,21 +62,25 @@ def walk_forward(df, days):
 
 
 def main():
+    parser = arguments(__doc__)
+    parser.add_argument("--force", action="store_true")
+    args = parser.parse_args()
+    commodity = args.commodity
     with open("configs/settings.yaml") as f:
         cfg = yaml.safe_load(f)["ensemble"]
     mlflow.set_tracking_uri(TRACKING_URI)
-    mlflow.set_experiment(MODEL_NAME)
+    mlflow.set_experiment(commodity.model_name)
 
     days = cfg["calibration_days"] + HORIZON     # the newest answers are not known yet
-    reason = ("forced" if "--force" in sys.argv[1:]
-              else needs_training(cfg["retrain_after_days"], days))
+    reason = ("forced" if args.force
+              else needs_training(commodity, cfg["retrain_after_days"], days))
     if reason is None:
         print("ensemble is up to date")
         return
     print(f"training the ensemble: {reason}")
 
     con = duckdb.connect(DB_PATH, read_only=True)
-    df = con.execute("SELECT * FROM gold_features ORDER BY date").df()
+    df = con.execute(f"SELECT * FROM {commodity.features_table} ORDER BY date").df()
     con.close()
 
     # past forecasts, needed to set the width of the range. The newest day is left
@@ -94,8 +98,8 @@ def main():
     with mlflow.start_run(run_name="ensemble"):
         mlflow.log_params({"reason": reason, **tags})
         mlflow.log_metrics(metrics)
-        versions = [save_model(price_model, ENSEMBLE_NAME, tags),
-                    save_model(vol_model, VOLATILITY_NAME, tags)]
+        versions = [save_model(price_model, commodity.ensemble_name, tags),
+                    save_model(vol_model, commodity.volatility_name, tags)]
 
     con = duckdb.connect(DB_PATH)
     # OR IGNORE: a forecast that was really made on its day is never replaced
@@ -106,7 +110,7 @@ def main():
     con.close()
     print({k: round(v, 2) for k, v in metrics.items()},
           f"over the last {len(known)} scored days")
-    print(f"saved {ENSEMBLE_NAME} version {versions[0]}, {VOLATILITY_NAME} version {versions[1]}")
+    print(f"saved {commodity.ensemble_name} version {versions[0]}, {commodity.volatility_name} version {versions[1]}")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 """Monte Carlo test: is the edge over naive real, or luck?
 
-    python evaluation/monte_carlo.py                 # a few minutes
-    python evaluation/monte_carlo.py --worlds 200    # slower, more exact
+    python evaluation/monte_carlo.py --commodity gold                 # a few minutes
+    python evaluation/monte_carlo.py --commodity gold --worlds 200    # slower, more exact
 
 1. Redrawn histories: how often would each model beat naive if the past had gone differently?
 2. Luck test: how good do the models look when their clues carry no information?
@@ -27,7 +27,7 @@ from evaluation.walk_forward import (FIRST_YEAR, RECENT_YEAR, edge, edges, load_
 from training.ensemble import make_price_model, make_volatility_model, range_width
 
 MODELS = {"lgbm": make_lgbm, "ensemble": make_price_model,
-          "average move": DummyRegressor}       # only knows that gold drifts up
+          "average move": DummyRegressor}       # only knows that the price drifts up
 REDRAWS = 10_000
 BLOCK = 20        # days redrawn together, because days close together share surprises
 PATHS = 10_000
@@ -50,7 +50,7 @@ def redrawn_edges(moved, pred, seed=0):
 def lucky_world(df, make_model, years, seed):
     """The edges when the clues belong to other days, so they cannot help.
 
-    The prices stay in place, so gold's real upward drift is the same in every world.
+    The prices stay in place, so the real upward drift is the same in every world.
     """
     world = df.copy()
     slide = np.random.default_rng(seed).integers(len(df) // 10, len(df) - len(df) // 10)
@@ -91,7 +91,7 @@ def main():
     with open("configs/settings.yaml") as f:
         cfg = yaml.safe_load(f)["ensemble"]
 
-    df = load_features()
+    df = load_features(args.commodity)
     year, moved = df["date"].dt.year.to_numpy(), df[TARGET].to_numpy()
     years = range(args.first_year, year.max() + 1)
     periods = list(dict.fromkeys([args.first_year, max(args.first_year, RECENT_YEAR)]))
@@ -152,8 +152,8 @@ def main():
 
     if args.first_year == FIRST_YEAR and args.worlds == parser.get_default("worlds"):
         lost = sum(e < 0 for e in table["lgbm"].values())
-        results.save("accuracy", df, {"results": accuracy, "lgbm_years_lost": int(lost), "years": len(years)})
-        results.save("price_range", df, price_range)
+        results.save(args.commodity, "accuracy", df, {"results": accuracy, "lgbm_years_lost": int(lost), "years": len(years)})
+        results.save(args.commodity, "price_range", df, price_range)
 
 
 if __name__ == "__main__":

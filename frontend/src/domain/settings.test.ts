@@ -6,15 +6,16 @@ import * as settings from "./settings.ts";
 
 const root = resolve(import.meta.dirname, "../../..");
 
-test("L13 the copied settings match common.py and settings.yaml", () => {
+test("L13 the copied settings match common.py, settings.yaml and gold.yaml", () => {
   const common = readFileSync(resolve(root, "common.py"), "utf8");
   const yaml = parse(readFileSync(resolve(root, "configs/settings.yaml"), "utf8")) as Record<string, Record<string, number>>;
+  const gold = parse(readFileSync(resolve(root, "configs/commodities/gold.yaml"), "utf8")) as Record<string, unknown>;
   const monitoring = yaml.monitoring ?? {}, ensemble = yaml.ensemble ?? {};
   expect(settings.HORIZON).toBe(Number(/^HORIZON = (\d+)/m.exec(common)?.[1]));
   expect(settings.COMMODITY.id).toBe(/^COMMODITY = "(\w+)"/m.exec(common)?.[1]);
   expect(settings.PRODUCTION_START).toBe(/^LIVE_SINCE = "([\d-]+)"/m.exec(common)?.[1]);
   expect(settings.ROLLING_WINDOW).toBe(monitoring.rolling_window_days);
-  expect(settings.ERROR_LIMIT / 100).toBe(monitoring.retrain_threshold);
+  expect(settings.ERROR_LIMIT / 100).toBe(gold.retrain_threshold);
   expect(settings.DRIFT_LIMIT / 100).toBe(monitoring.drift_share_threshold);
   expect(settings.RETRAIN_WAIT).toBe(monitoring.retrain_wait_days);
   expect(settings.RANGE_LEVEL / 100).toBe(ensemble.range_level);

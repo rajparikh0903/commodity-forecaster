@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # project folder
 
 import duckdb
 
+from commodities import arguments
 from common import DB_PATH
 
 LABEL = "alarm"
@@ -62,6 +63,7 @@ def send(title, message, label):
 
 
 def main():
+    arguments("Report today's alarms.").parse_args()
     message = build_message()
     if message is None:
         print("no alarms, nothing to send")

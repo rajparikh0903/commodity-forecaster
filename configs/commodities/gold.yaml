@@ -1,9 +1,10 @@
 name: gold
 display_name: Gold
-ticker: "GC=F"          # COMDEX gold futures on Yahoo Finance
+ticker: "GC=F"             # COMEX gold futures on Yahoo Finance
+check_ticker: "GLD"        # fund used to confirm a very big move
 currency: USD
 unit: troy ounce
-models:
-  - naive
-  - arima
-  - lightgbm
+main_model: lgbm
+max_daily_move: 0.10       # a bigger move must be confirmed
+retrain_threshold: 0.03    # alarm when the 20-day error goes above 3%
+accepted_moves: []         # days approved by hand, e.g. [2026-01-30]

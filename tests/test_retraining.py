@@ -7,6 +7,7 @@ import pytest
 import yaml
 from sklearn.linear_model import LinearRegression
 
+from commodities import load
 from common import DRIFT_FEATURES, FEATURES, HORIZON, TARGET
 from evaluation.retraining import (ALARMS, RULES, SETUPS, History, drift_shares, error_alarm,
                                    verdict)
@@ -27,7 +28,7 @@ def made_up_features():
 
 
 def history(df):
-    return History(df, 2024, CFG, LinearRegression)
+    return History(df, 2024, CFG, load("gold").retrain_threshold, LinearRegression)
 
 
 @pytest.fixture(scope="module")
@@ -130,9 +131,8 @@ def test_error_alarm_is_the_live_one(project, size, miss, alarm):
 
     with duckdb.connect(project.db, read_only=True) as con:
         assert con.execute("SELECT error_alarm FROM monitor_log").fetchone() == (alarm,)
-    settings = CFG["monitoring"]
-    assert error_alarm(moved, pred, settings["rolling_window_days"],
-                       settings["retrain_threshold"]) == alarm
+    assert error_alarm(moved, pred, CFG["monitoring"]["rolling_window_days"],
+                       load("gold").retrain_threshold) == alarm
 
 
 def test_verdict_needs_proof_before_it_picks_an_alarm():

@@ -2,11 +2,13 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # project folder
 
-from common import COMMODITY, DB_PATH, FEATURES, HORIZON, MODEL_NAME, TARGET, TRACKING_URI
+from commodities import arguments
+from common import DB_PATH, FEATURES, HORIZON, TARGET, TRACKING_URI
 import duckdb, mlflow, mlflow.lightgbm, lightgbm as lgb, yaml
 from mlflow import MlflowClient
 
-NAME, GAP = MODEL_NAME, HORIZON
+commodity = arguments("Train a new model, and let it take over if it is better.").parse_args().commodity
+NAME, GAP = commodity.model_name, HORIZON
 
 with open("configs/settings.yaml") as f:
     WINDOW = yaml.safe_load(f)["registry"]["compare_window_days"]
@@ -16,7 +18,7 @@ mlflow.set_experiment(NAME)
 client = MlflowClient()
 
 con = duckdb.connect(DB_PATH, read_only=True)
-df = con.execute("SELECT * FROM gold_features ORDER BY date").df()
+df = con.execute(f"SELECT * FROM {commodity.features_table} ORDER BY date").df()
 data_day = df["date"].max().date()
 df = df.dropna(subset=[TARGET])
 con.close()
@@ -68,7 +70,7 @@ if promote:
 version = int(version if promote else champ.version)       # in use from now on
 con = duckdb.connect(DB_PATH)       # the live API cannot see MLflow, so the result goes here too
 con.execute("INSERT INTO retrain_result VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            [run.info.run_id, COMMODITY, data_day, outcome, version,
+            [run.info.run_id, commodity.name, data_day, outcome, version,
              chall_mae, metrics.get("champ_mae"), naive_mae])
 con.close()
 

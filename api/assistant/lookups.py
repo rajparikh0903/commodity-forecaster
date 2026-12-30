@@ -11,6 +11,7 @@ from pathlib import Path
 import yaml
 
 from api import db, stats
+from commodities import load
 from common import COMMODITY, DRIFT_FEATURES, HORIZON, LIVE_SINCE
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -292,7 +293,7 @@ def get_monitoring(checked_on=None, commodity=COMMODITY):
             raise NoData(f"There is no check from {long_day_text(day)}. The newest is from {day_text(days[-1])}.")
         raise NoData(f"There is no check from {long_day_text(day)}. The nearest one is from {day_text(nearest(day, days))}.")
     rules = settings()["monitoring"]
-    limits = {"error_limit_percent": round(rules["retrain_threshold"] * 100, 2),
+    limits = {"error_limit_percent": round(load(commodity).retrain_threshold * 100, 2),
               "drift_limit_percent": round(rules["drift_share_threshold"] * 100), "retrain_wait_days": rules["retrain_wait_days"],
               "error_window_results": rules["rolling_window_days"]}
     error, drift = errors.get(day, {}), drifts.get(day, {})
@@ -366,7 +367,7 @@ def fact_values(commodity=COMMODITY):
         "retraining_first_year": retrains["first_year"], "never_edge": rule["never", None],
         "rule_edge": rule[retrains["in_use"]["rule"], retrains["in_use"]["wait_days"]],
         "retrain_wait": rules["retrain_wait_days"], "rolling_window": rules["rolling_window_days"],
-        "error_limit": f"{rules['retrain_threshold']:.0%}", "drift_limit": f"{rules['drift_share_threshold']:.0%}",
+        "error_limit": f"{load(commodity).retrain_threshold:.0%}", "drift_limit": f"{rules['drift_share_threshold']:.0%}",
         "compare_window": settings()["registry"]["compare_window_days"],
         "horizon": HORIZON, "live_since": day_text(FIRST_LIVE_DAY),
     }

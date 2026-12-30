@@ -1,5 +1,4 @@
 """Shared by monte_carlo.py and sensitivity.py: yearly forecasts and how good they are."""
-import argparse
 import os
 
 import duckdb
@@ -7,6 +6,7 @@ import lightgbm as lgb
 import numpy as np
 import pandas as pd
 
+from commodities import arguments
 from common import DB_PATH, FEATURES, TARGET, VOL_FEATURES, VOL_TARGET
 from training.splits import train_before
 
@@ -24,20 +24,20 @@ def make_lgbm(**changes):
 
 def options(description):
     """Command line options that both tests have."""
-    parser = argparse.ArgumentParser(description=description)
+    parser = arguments(description)
     parser.add_argument("--first-year", type=int, default=FIRST_YEAR)
     parser.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) - 1),
                         help="models trained at the same time")
     return parser
 
 
-def load_features():
+def load_features(commodity):
     con = duckdb.connect(DB_PATH, read_only=True)
-    df = con.execute("SELECT * FROM gold_features ORDER BY date").df()
+    df = con.execute(f"SELECT * FROM {commodity.features_table} ORDER BY date").df()
     con.close()
     missing = [c for c in [*VOL_FEATURES, VOL_TARGET] if c not in df]
     if missing:
-        raise SystemExit(f"gold_features has no {missing[0]}. Run features/build_features.py first.")
+        raise SystemExit(f"{commodity.features_table} has no {missing[0]}. Run features/build_features.py first.")
     return df
 
 

@@ -2,7 +2,7 @@
 
 export const HORIZON = 5;                 // common.py: trading sessions ahead
 export const ROLLING_WINDOW = 20;         // settings.yaml: monitoring.rolling_window_days
-export const ERROR_LIMIT = 3;             // settings.yaml: monitoring.retrain_threshold, as a percentage
+export const ERROR_LIMIT = 3;             // commodities/gold.yaml: retrain_threshold, as a percentage
 export const DRIFT_LIMIT = 50;            // settings.yaml: monitoring.drift_share_threshold, as a percentage
 export const RETRAIN_WAIT = 20;           // settings.yaml: monitoring.retrain_wait_days
 export const RANGE_LEVEL = 80;            // settings.yaml: ensemble.range_level, as a percentage

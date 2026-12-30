@@ -8,6 +8,7 @@ import yaml
 from conftest import make_code
 from sklearn.dummy import DummyRegressor
 
+from commodities import load
 from common import DRIFT_FEATURES, FEATURES
 from evaluation.retraining import History, fit_and_forecast
 from evaluation.walk_forward import make_lgbm
@@ -182,7 +183,7 @@ def test_full_loop_then_move_to_another_folder(project, tmp_path_factory):
     with duckdb.connect(project.db, read_only=True) as con:
         df = con.execute("SELECT * FROM gold_features ORDER BY date").df()
     settings = yaml.safe_load((project.path / "configs" / "settings.yaml").read_text())
-    past = History(df, 2025, settings, DummyRegressor)
+    past = History(df, 2025, settings, load("gold").retrain_threshold, DummyRegressor)
     today = len(df) - 1
     end = past.train_end(today, contest=True)
     past.forecasts[end] = fit_and_forecast(df, make_lgbm, end)

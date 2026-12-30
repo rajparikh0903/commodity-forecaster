@@ -1,13 +1,13 @@
-"""Names and settings shared by every script, so each one is written only once."""
+"""Names and settings that are the same for every commodity, so each one is written only once.
+
+What differs between commodities is in commodities.py.
+"""
 
 COMMODITY = "gold"
 HORIZON = 5                              # trading days ahead
-MODEL_NAME = f"{COMMODITY}_{HORIZON}d"   # MLflow model and experiment name
 TARGET = f"target_{HORIZON}d"
 LIVE_SINCE = "2026-12-18"                # forecasts made before this day were filled in afterwards
 
-ENSEMBLE_NAME = f"{MODEL_NAME}_ensemble"        # runs next to the champion
-VOLATILITY_NAME = f"{MODEL_NAME}_volatility"    # sets the width of the price range
 VOL_TARGET = f"target_vol_{HORIZON}d"
 
 FEATURES = [

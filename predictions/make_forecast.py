@@ -2,20 +2,22 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # project folder
 
-from common import (DB_PATH, ENSEMBLE_NAME, FEATURES, HORIZON, MODEL_NAME, TRACKING_URI,
-                    VOL_FEATURES, VOLATILITY_NAME)
+from commodities import arguments
+from common import DB_PATH, FEATURES, HORIZON, TRACKING_URI, VOL_FEATURES
 from training.ensemble import champion_version, load_model, range_width
 import duckdb 
 import mlflow
 import numpy as np
 import yaml
+
+commodity = arguments("Save today's forecasts and the price range.").parse_args().commodity
 mlflow.set_tracking_uri(TRACKING_URI)
 
-model = mlflow.lightgbm.load_model(f"models:/{MODEL_NAME}@champion")
+model = mlflow.lightgbm.load_model(f"models:/{commodity.model_name}@champion")
 
 con = duckdb.connect(DB_PATH)
 # grab the newest day only 
-today = con.execute("SELECT * FROM gold_features ORDER BY date DESC LIMIT 1").df()
+today = con.execute(f"SELECT * FROM {commodity.features_table} ORDER BY date DESC LIMIT 1").df()
 
 price = today["close"].iloc[0]
 lgbm_pred = price * (1 + model.predict(today[FEATURES])[0])
@@ -26,22 +28,22 @@ for name, pred in [("naive", price), ("lgbm", lgbm_pred)]:
 print(f"{today['date'].iloc[0].date()}  price ${price:.2f}  naive ${price:.2f}  lgbm ${lgbm_pred:.2f}")
 
 # The ensemble runs next to LightGBM: saved and scored, but not the main forecast
-if champion_version(ENSEMBLE_NAME) is None or champion_version(VOLATILITY_NAME) is None:
+if champion_version(commodity.ensemble_name) is None or champion_version(commodity.volatility_name) is None:
     con.close()
-    print("no ensemble yet, run training/train_ensemble.py")
+    print(f"no ensemble yet, run training/train_ensemble.py --commodity {commodity.name}")
     sys.exit()
 
 with open("configs/settings.yaml") as f:
     cfg = yaml.safe_load(f)["ensemble"]
 made_on, level = today["date"].iloc[0], cfg["range_level"]
-ens_pred = float(price * (1 + load_model(ENSEMBLE_NAME).predict(today[FEATURES])[0]))
-vol = float(np.exp(load_model(VOLATILITY_NAME).predict(today[VOL_FEATURES])[0]))
+ens_pred = float(price * (1 + load_model(commodity.ensemble_name).predict(today[FEATURES])[0]))
+vol = float(np.exp(load_model(commodity.volatility_name).predict(today[VOL_FEATURES])[0]))
 
 # recent errors whose answer is known today, each divided by that day's predicted volatility
 errors = con.execute(f"""
     WITH prices AS (
         SELECT date, LEAD(close, {HORIZON}) OVER (ORDER BY date) / close AS moved
-        FROM gold_daily
+        FROM {commodity.daily_table}
     )
     SELECT ABS(p.moved - r.pred_price / r.base_price) / r.pred_vol
     FROM forecast_range r JOIN prices p ON r.made_on = p.date
@@ -51,7 +53,7 @@ errors = next(iter(errors.values()))
 if len(errors) < cfg["calibration_days"]:
     con.close()
     raise RuntimeError(f"only {len(errors)} past forecasts, the range needs "
-                       f"{cfg['calibration_days']}. Run training/train_ensemble.py --force")
+                       f"{cfg['calibration_days']}. Run training/train_ensemble.py --commodity {commodity.name} --force")
 half = float(price * range_width(errors, vol, level))
 low, high = ens_pred - half, ens_pred + half
 

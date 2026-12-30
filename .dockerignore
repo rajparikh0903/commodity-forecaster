@@ -1,8 +1,9 @@
 # send only what the image copies
 *
 !common.py
+!commodities.py
 !requirements-api.txt
 !api/
-!configs/settings.yaml
+!configs/
 !evaluation/results.json
 **/__pycache__

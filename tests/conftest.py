@@ -15,6 +15,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 CODE = ["configs", "ingestion", "features", "training", "predictions",
         "monitoring", "registry", "scripts", "evaluation"]
+FOR_EVERY_COMMODITY = ["predictions/create_log.py", "scripts/state.py", "scripts/sync.py", "scripts/copy_old_results.py"]
 
 
 class Project:
@@ -22,8 +23,10 @@ class Project:
         self.path = path
         self.db = str(path / "data" / "duckdb" / "commodities.duckdb")
 
-    def run(self, script, *args, check=True):
+    def run(self, script, *args, check=True, commodity="gold"):
         """Run a script the same way you would type it in the terminal."""
+        if commodity and script not in FOR_EVERY_COMMODITY:
+            args = (*args, "--commodity", commodity)
         result = subprocess.run(
             [sys.executable, script, *args], cwd=self.path,
             capture_output=True, text=True, encoding="utf-8",
@@ -53,7 +56,8 @@ def make_code(path):
     for name in CODE:
         shutil.copytree(ROOT / name, path / name,
                         ignore=shutil.ignore_patterns("__pycache__", "reports"))
-    shutil.copy(ROOT / "common.py", path)
+    for name in ("common.py", "commodities.py"):
+        shutil.copy(ROOT / name, path)
     return Project(path)
 
 
