@@ -1,0 +1,40 @@
+name: copy old results
+
+# Run this once, by hand, after the assistant is merged. It adds the earlier retraining
+# results from MLflow to the live database. Running it again adds nothing twice.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-run           # never at the same time as the daily run
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HF_DATASET: rajparikh/commodity-data
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Load the saved data
+        run: python scripts/sync.py download
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      - name: Save a dated backup beside the original
+        run: python scripts/sync.py backup
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      - name: Copy the old results    # stops here, before the upload, if any other table changed
+        run: python scripts/copy_old_results.py
+      - name: Save the data
+        run: python scripts/sync.py upload
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}

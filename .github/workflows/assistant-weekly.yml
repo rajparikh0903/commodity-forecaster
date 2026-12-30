@@ -1,0 +1,27 @@
+name: assistant weekly check
+
+on:
+  schedule:
+    - cron: "43 20 * * 6"    # Saturday 20:43 UTC, a quiet hour
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write              # opens an issue when the AI got worse
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Ask 12 practice questions      # without GROQ_API_KEY it does nothing
+        run: python evaluation/assistant/weekly.py
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
