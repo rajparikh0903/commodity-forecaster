@@ -6,7 +6,7 @@ Read this file first. It is updated in every commit so that work can continue fr
 |---|---|---|---|---|
 | 1 | `docs/frontend-plan.md` | `build/1-dashboard` | `origin/frontend` | Built, tested, pushed. [Draft pull request 2](https://github.com/rajparikh0903/commodity-forecaster/pull/2) |
 | 2 | `docs/genai-assistant-plan.md` | `build/2-assistant` | finished branch 1 | Built, tested, pushed. [Draft pull request 3](https://github.com/rajparikh0903/commodity-forecaster/pull/3). AI scoring waits for the owner's key |
-| 3 | `docs/more-commodities-plan.md` | `build/3-commodities` | finished branch 2 | In progress, stage 3 of 7 done |
+| 3 | `docs/more-commodities-plan.md` | `build/3-commodities` | finished branch 2 | Built, tested, pushed. Live checks, silver's trial and making it public wait for the owner |
 | 3b | Silver switch-on (`trial: true`) | `build/4-silver-switch-on` | finished branch 3 | Not started |
 
 ## Rules for whoever continues
@@ -103,6 +103,29 @@ Faults the new tests found, now fixed: `monte_carlo.py` could not save its resul
 
 **The gold check:** the code from before plan 3 (commit `8a7e15e`) and the new code run 8 daily runs in a row on the same prices, in throwaway folders: first model, ensemble, forecasts, scoring, both checks, a retrain. Every row of every table is then compared exactly. It uses the **made-up prices from `tests/conftest.py`**, because Yahoo is blocked here.
 
+Choices made:
+
+- **The plan's decisions follow its recommendations:** silver's main forecast is naive with the 80% range, limits 6% and 20%, the two one-time scripts are deleted, no past forecasts are made up for silver, and a big move that the fund confirms is accepted.
+- `retrain_log` and `drift_log` get only the `commodity` column. The results and drifted inputs that the plan puts there are already in `retrain_result` and `drift_detail`, and each fact is stored once.
+- When an alarm ends, one comment is added and the issue is closed. If nothing was checked that day, the issue stays open.
+- The error alarm compares LightGBM and naive on the same days only, because a missed day can have a naive forecast alone.
+- `late` days are not counted as live on the dashboard or by the assistant. Without `source` in the data, the date decides as before.
+- `reset` now means an old model that could not be compared. A commodity's first model is saved as `first`.
+- A first run on a fresh clone is now the daily flow itself, so the README's long list of steps is gone. `train_lgbm.py` and `set_champion.py` still work.
+- The tests always start with gold alone, so they pass whatever runs live.
+- The assistant still answers about gold only.
+
+How it was verified:
+
+- Full set three times in a row, all passing each time: 511 Python tests, 85 unit and component tests, 98 browser tests, plus code rules, types, build and the free-only check.
+- Gold check after every stage, and once more with a made-up silver running beside gold: gold is identical.
+- The live change was rehearsed: 5 days with the old code, then the new code; and once more with the undo and the old code again after it. Both identical to never having changed.
+- All four combinations of API (`main` and this branch) and database (before and after the change) give the same forecasts, history and health. The only difference is the new `source` field.
+- The built page was run against the real API code on a changed database: questions, advice refused, Gujarati, the limit of 5 a minute, no browser errors. All three screens looked at, at 375 and 1440px. Nothing visible changed.
+- Compared with the plan line by line. Open points are the live checks listed below, and silver's figures from `check_commodity.py`.
+
+Not tested: the live database, real prices, real GitHub issues, and the change to `daily.yml` in a real cloud run.
+
 ## Blocked or left for the owner
 
 - Pushing works since 30 December 2026, about 19:45 UTC. Before that GitHub refused it (403).
@@ -120,6 +143,20 @@ Plan 2:
 3. Merge. After the next daily run, start **copy old results** once: GitHub > Actions > copy old results > Run workflow. It saves a backup first.
 4. On the live site, check the visitor header: ask six questions within a minute from one network. The sixth must be refused, and a phone on mobile data must still be answered.
 5. Optional, for AI: a free Groq account **without a card**, Zero Data Retention on, the key in `.env`, then the scoring in `evaluation/assistant/run.py` (at least 3 days). Only if `run.py report` passes, put the key in Render and in GitHub's secrets as `GROQ_API_KEY`.
+
+Plan 3:
+
+1. After plans 1 and 2 are merged and one daily run is green: download `state.zip` from the Hugging Face dataset page and keep it.
+2. On `build/3-commodities`, run `python scripts/try_migration.py state.zip`. Merge only if it ends with "All rows matched".
+3. Merge, and start the daily run or wait for it. Gold's history must be the same as before, plus the new day.
+4. Close the old "Model alarm" issue by hand. New ones name the commodity.
+
+Silver:
+
+1. On `build/4-silver-switch-on`, run `python evaluation/check_commodity.py --commodity silver`. The figures should be close to section 3 of the plan.
+2. Merge only when the new API is live on Render and a daily run with plan 3 was green. The old API would show silver's price as gold's.
+3. After 10 trading days: no failed run because of silver, a forecast and a range every day, and the first scored prices checked by hand. Then remove `trial: true` to make it public.
+4. When the live database has been in the new format for a while, the API's support for old databases can be removed.
 
 ## Pull requests
 
