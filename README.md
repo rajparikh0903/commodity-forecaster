@@ -27,8 +27,8 @@ A small API serves the forecasts, and a dashboard shows them on three screens: t
 | `ingestion/` | Code that downloads data and builds the daily table. |
 | `features/` | Code that turns prices and macro data into model inputs (returns, volatility, moving-average gap, yields). |
 | `models/` | Saved model files. |
-| `training/` | Trains the models (LightGBM, the ensemble and the volatility model that sets the price range), scores the baselines (naive, ARIMA) and runs the champion/challenger comparison. Runs are logged to MLflow. |
-| `evaluation/` | The Monte Carlo and sensitivity tests and the retraining experiment, run by hand. They only read the database, and save their main results in `results.json`. |
+| `training/` | Trains the models (LightGBM, the ensemble and the volatility model that sets the price range), scores the baselines (naive, ARIMA) and runs the champion/challenger comparison. Also deletes old versions of the ensemble. Runs are logged to MLflow. |
+| `evaluation/` | The Monte Carlo and sensitivity tests, the retraining experiment and the check of a new commodity, run by hand. They leave the logs alone. The main results are saved in `results.json`. |
 | `predictions/` | Makes daily forecasts, writes them to the prediction log and fills in the error once actual prices arrive. |
 | `monitoring/` | Rolling error check, Evidently drift check and the rule that decides when to retrain. `reports/` stores the HTML drift report. |
 | `registry/` | A helper to set the champion version by hand. |
@@ -60,22 +60,7 @@ setx PYTHONUTF8 1        # all new windows from now on
 
 ## First run
 
-A fresh clone has no data and no model. Run these once, from the project folder, with the virtual environment active:
-
-```bash
-python ingestion/fetch_prices.py --commodity gold
-python ingestion/fetch_usdinr.py
-python ingestion/fetch_fred.py
-python ingestion/build_dataset.py --commodity gold
-python features/build_features.py --commodity gold
-python predictions/create_log.py
-python training/train_lgbm.py --commodity gold        # registers version 1
-python registry/set_champion.py --commodity gold 1
-python training/challenger.py --commodity gold        # replaces it with a version that can be tested fairly
-python training/train_ensemble.py --commodity gold    # ensemble and price range
-```
-
-These steps are for a new copy only.
+A fresh clone has no data and no model. The daily run below downloads the full history and trains the first models by itself, so there is nothing else to do.
 
 ## Daily run
 
@@ -84,6 +69,15 @@ Run the whole flow once:
 ```bash
 python -c "from pipelines.daily_ingest import daily_ingest; daily_ingest()"
 ```
+
+It goes through every commodity in `configs/settings.yaml`:
+
+- **One that fails does not stop the others.** Its name is reported at the end. If all of them fail, nothing is saved.
+- **Missed days are filled in**, up to 10 trading days back, and marked `late`. A model is used only if everything it learned from was known on that day, so some of these days have the naive forecast only.
+- **A very big price move must be confirmed** by the fund that follows the same price, such as GLD for gold. Otherwise that commodity stops, because the price may be wrong. If the move is real, add the day to `accepted_moves` in its config file.
+- **An alarm opens one GitHub issue**, such as "Model alarm: Gold". It is closed when the alarm ends.
+
+Every step can also be run alone, for example `python monitoring/check_error.py --commodity gold`.
 
 Or keep it scheduled (04:30 UTC, for as long as the process is running):
 
@@ -135,6 +129,23 @@ Results on gold prices up to 18 December 2026. Each year is forecast by models t
 
 Limits: the settings are compared on the same years they are scored on, so the best one is not proven for the future. "Chance of luck" comes from 60 simulated worlds, so it is a rough number.
 
+### Silver
+
+Silver was tested the same way before being added, on prices up to 18 December 2026. It is not on the dashboard yet.
+
+| | Gold | Silver |
+|---|---|---|
+| LightGBM's edge over naive, 2012 to 2026 | -4.5% | **-8.4%** |
+| LightGBM's edge over naive, 2024 to 2026 | +2.1% | **-5.4%** |
+| Ensemble's edge over naive, 2012 to 2026 | +0.4% | -0.1% |
+| Ensemble's edge over naive, 2024 to 2026 | +1.8% | +0.3% |
+| The 80% range held | 79.6% | 78.7% |
+
+- **LightGBM is worse than naive on silver**, in 14 of 15 years. So silver's main forecast is naive, "the price stays the same", shown with its 80% range.
+- Retraining does not change that: with the rule in use, silver's edge is still -7.9%.
+- The range beats a fixed width by only about 2%.
+- Silver mostly moves together with gold, so it shows that the system can hold two commodities, not that it works for any commodity.
+
 ## When should the model be retrained?
 
 ```bash
@@ -160,6 +171,23 @@ This replays gold day by day from 2012 to 18 December 2026 (3,763 days) and comp
 - **No rule makes LightGBM beat naive** over the full period.
 
 Limits: one commodity, one history and LightGBM only. The ensemble has its own 30-day schedule and ignores the alarms.
+
+## Adding a commodity
+
+No Python has to change. Silver is used as the example:
+
+1. Copy `configs/commodities/silver.yaml.example` to `silver.yaml` and fill in the ticker, the fund and the unit. Set `trial: true`.
+2. Test it. This prints its data problems, how good the models are, how often the range held, and which limits fit. It works before the commodity is switched on.
+
+   ```bash
+   python evaluation/check_commodity.py --commodity silver
+   ```
+
+3. Put the suggested limits in the file, and choose `naive` as `main_model` unless another model is clearly better.
+4. Add the name to `active_commodities` in `configs/settings.yaml`. The next daily run trains its first models.
+5. Watch the trial for 10 trading days, for example at `/forecast?commodity=silver`. Then remove `trial: true` to make it public.
+
+To stop one, take it off the list. Its history stays readable.
 
 ## API
 
@@ -248,9 +276,27 @@ python scripts/state.py unpack state.zip    # on a fresh clone on the new one
 
 This carries the data, the database and the models, and fixes the folder paths stored by MLflow.
 
+### The change of the database
+
+Every log has a `commodity` column. `predictions/create_log.py` changes a database from before that by itself, in the daily run, and checks that no row is lost. To try it first on a copy of the live data, download `state.zip` from the Hugging Face dataset page and keep it:
+
+```bash
+python scripts/try_migration.py state.zip
+```
+
+To go back, switch off the daily workflow and run this in a fresh clone. Gold's new forecasts are kept, and everything the old format cannot hold is saved to a file first:
+
+```bash
+python scripts/sync.py download
+python predictions/create_log.py --undo
+python scripts/sync.py upload
+```
+
+Then revert the merge on GitHub before you switch the workflow on again.
+
 ### Older retraining results
 
-Retraining results are saved in the database (`retrain_result`) from now on, so the API can read them. Earlier ones are only in MLflow. This copies them over, once:
+Retraining results are saved in the database (`retrain_result`), so the API can read them. Earlier ones are only in MLflow. This copies them over, once:
 
 ```bash
 python scripts/copy_old_results.py
@@ -277,7 +323,7 @@ python scripts/copy_old_results.py
 - [ ] Architecture diagram, screenshots, results and limitations in this README
 
 ### Phase 8: more commodities
-- [ ] Remove hardcoded `gold` from all pipelines
+- [x] Remove hardcoded `gold` from all pipelines
 - [ ] Add silver through config only
 - [ ] Add crude oil
 

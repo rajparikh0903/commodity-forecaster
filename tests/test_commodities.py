@@ -99,3 +99,11 @@ def test_leaving_out_the_commodity_is_an_error(script):
 def test_a_mistyped_commodity_is_an_error():
     result = run("predictions/scoreboard.py", "--commodity", "glod")
     assert result.returncode == 2 and re.search("no commodity called glod. Known: .*gold", result.stderr)
+
+
+@pytest.mark.parametrize("name", ["silver", "crude_oil"])
+def test_the_example_files_can_be_used(name):
+    example = commodities.CONFIGS / "commodities" / f"{name}.yaml.example"
+    values = yaml.safe_load(example.read_text(encoding="utf-8"))
+    assert commodities.check(values, example.with_suffix("")) is None
+    assert values["trial"] is True and values["main_model"] == "naive"

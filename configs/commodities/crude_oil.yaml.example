@@ -1,7 +1,13 @@
-# Rename to crude_oil.yaml and add "crude_oil" to active_commodities in configs/settings.yaml
+# Not ready to use: crude oil closed below zero in April 2020, and the price check stops on that.
+# Both limits are guesses. evaluation/check_commodity.py shows what fits.
 name: crude_oil
 display_name: Crude Oil (WTI)
 ticker: "CL=F"
+check_ticker: "USO"        # fund used to confirm a very big move
 currency: USD
 unit: barrel
-models: [naive, arima, lightgbm]
+main_model: naive
+max_daily_move: 0.30
+retrain_threshold: 0.10
+accepted_moves: []
+trial: true
