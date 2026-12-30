@@ -30,11 +30,19 @@ jobs:
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
       - name: Run the daily flow
+        id: flow
         run: python -c "from pipelines.daily_ingest import daily_ingest; daily_ingest()"
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
-      - name: Save the data      # skipped if the run failed, so the old copy stays
+      - name: Save the data      # skipped if every commodity failed, so the old copy stays
         run: python scripts/sync.py upload
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      - name: Report commodities that failed      # the others are saved; failing here sends the email
+        if: steps.flow.outputs.failed != ''
+        run: |
+          echo "::error::Failed: $FAILED. See the log of the daily flow."
+          exit 1
+        env:
+          FAILED: ${{ steps.flow.outputs.failed }}

@@ -15,7 +15,7 @@ import yaml
 from commodities import load
 from monitoring import notify
 from predictions.create_log import prepare as create_tables
-from tests.conftest import make_project
+from tests.conftest import ROOT, make_project
 
 STUB = '''"""Stands in for yfinance: reads yahoo/<ticker>.csv and notes what was asked for."""
 import pandas as pd
@@ -312,3 +312,11 @@ def test_the_daily_run_for_two_commodities(project, tmp_path_factory):
     result, output = daily_run(project)
     assert result.returncode != 0 and "every commodity failed: gold, silver" in result.stderr
     assert output == ""
+
+
+def test_the_workflow_reports_a_failed_commodity_after_saving():
+    steps = yaml.safe_load((ROOT / ".github/workflows/daily.yml").read_text(encoding="utf-8"))["jobs"]["run"]["steps"]
+    flow, save, report = steps[-3:]
+    assert flow["id"] == "flow" and "daily_ingest()" in flow["run"]
+    assert save["run"] == "python scripts/sync.py upload" and "if" not in save
+    assert report["if"] == "steps.flow.outputs.failed != ''" and "exit 1" in report["run"]
