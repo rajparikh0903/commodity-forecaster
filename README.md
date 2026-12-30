@@ -173,12 +173,15 @@ Then open http://localhost:8000/docs to try it.
 
 | Address | What it returns |
 |---|---|
-| `/health` | Date of the newest forecast, marked `stale` if older than 5 days. |
+| `/commodities` | What can be asked for: name, unit, currency and main model. `?trial=true` also lists the ones being tried out. |
+| `/health` | Date of the newest forecast, marked `stale` if older than 5 days. With several commodities, the one that is furthest behind counts. Also one entry for each. |
 | `/forecast` | The newest forecast from each model, and the ensemble's price range. |
 | `/history` | Past forecasts and their errors. Accepts `limit` and `model`. |
 | `/assistant/ask` | Answers a question. The only address that takes a POST, and it changes nothing. |
 | `/assistant/status` | Whether the assistant is on, and whether it uses AI. |
 | `/monitoring` | The daily error and drift checks, the last retrain, and how often the price range held. |
+
+`/forecast`, `/history` and `/monitoring` accept `commodity`, such as `/forecast?commodity=gold`. Without it, the first one in `configs/settings.yaml` answers. A trial can be read by name, and the answer says `"trial": true`.
 
 Web pages may read the API only from the addresses in the `ALLOWED_ORIGINS` setting, separated by commas. Without it, none may.
 

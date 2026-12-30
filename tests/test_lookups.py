@@ -110,6 +110,18 @@ def test_price_history_from_a_database_before_the_rename(db):
     assert lookups.get_price_history() == now
 
 
+@pytest.mark.parametrize("name, inputs", [
+    ("get_forecast", {}), ("get_forecast", {"made_on": "2026-10-01"}), ("get_forecast", {"made_on": str(SETTLED[-1][0])}), ("get_track_record", {}),
+    ("get_track_record", {"show": "live"}), ("find_forecasts", {"limit": 10}), ("find_forecasts", {"kind": "newest", "limit": 10}),
+    ("get_monitoring", {}), ("get_monitoring", {"checked_on": "2026-12-21"}), ("get_price_history", {}), *[
+        ("get_project_facts", {"topic": topic}) for topic in lookups.facts()["topics"]]])
+def test_silver_in_the_database_changes_no_answer(db, tmp_path, monkeypatch, name, inputs):
+    """The new format of the database, with another commodity's rows between gold's."""
+    alone = LOOKUPS[name](**inputs)
+    monkeypatch.setenv("COMMODITY_DB", made_up_db.make(tmp_path / "both.duckdb", silver=True))
+    assert LOOKUPS[name](**inputs) == alone
+
+
 # --- G2: several checks on one day, and what the monitoring says ---
 
 def test_the_last_check_of_a_day_counts(db):

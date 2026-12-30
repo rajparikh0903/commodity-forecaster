@@ -12,9 +12,10 @@ import yaml
 
 from api import db, stats
 from commodities import load
-from common import COMMODITY, DRIFT_FEATURES, HORIZON, LIVE_SINCE
+from common import DRIFT_FEATURES, HORIZON, LIVE_SINCE
 
 ROOT = Path(__file__).resolve().parents[2]
+COMMODITY = db.FIRST                         # the assistant answers about this one only
 COMMODITIES = (COMMODITY,)
 FIRST_LIVE_DAY = date.fromisoformat(LIVE_SINCE)
 DRIFT_CHECK_CHANGED = date(2026, 12, 30)     # it checked 12 inputs before this day
@@ -89,15 +90,15 @@ def one_of(value, allowed, name):
 
 # --- data ---
 
-def all_forecasts():
+def all_forecasts(commodity=COMMODITY):
     """One dictionary per day, oldest first, with prices in whole cents, as on the dashboard."""
     if not db.has_table("prediction_log"):
         raise NoData("There are no forecasts yet.")
-    rows = db.query("""
+    rows = db.query(f"""
         SELECT made_on, MAX(base_price) AS naive, MAX(actual_price) AS actual,
                MAX(pred_price) FILTER (model = 'lgbm') AS lgbm,
                MAX(pred_price) FILTER (model = 'ensemble') AS ensemble
-        FROM prediction_log GROUP BY made_on ORDER BY made_on
+        FROM {db.rows_of("prediction_log", commodity)} GROUP BY made_on ORDER BY made_on
     """)
     rows = [{k: stats.cents(v) if isinstance(v, float) else v for k, v in row.items()}
             for row in rows if row["lgbm"] is not None]
@@ -140,10 +141,10 @@ def summary(forecast):
     return out
 
 
-def price_range(made_on):
+def price_range(made_on, commodity):
     if not db.has_table("forecast_range"):
         return None
-    rows = db.query("SELECT level, low, high, inside FROM forecast_range WHERE made_on = ? AND low IS NOT NULL",
+    rows = db.query(f"SELECT level, low, high, inside FROM {db.rows_of('forecast_range', commodity)} WHERE made_on = ? AND low IS NOT NULL",
                     [made_on])
     if not rows:
         return None
@@ -152,11 +153,12 @@ def price_range(made_on):
             "high_usd": stats.cents(r["high"]), "held": r["inside"]}
 
 
-def due_day(made_on):
+def due_day(made_on, commodity):
     """The day whose close decides the forecast, or None while it is still ahead."""
-    if not db.has_table("gold_daily"):
+    table = load(commodity).daily_table
+    if not db.has_table(table):
         return None
-    rows = db.query("SELECT CAST(date AS DATE) AS day FROM gold_daily WHERE date > ? ORDER BY date LIMIT 1 OFFSET ?",
+    rows = db.query(f"SELECT CAST(date AS DATE) AS day FROM {table} WHERE date > ? ORDER BY date LIMIT 1 OFFSET ?",
                     [made_on, HORIZON - 1])
     return rows[0]["day"] if rows else None
 
@@ -167,7 +169,7 @@ def get_forecast(made_on=None, commodity=COMMODITY):
     """The forecasts made on one day, or the newest ones."""
     one_of(commodity, COMMODITIES, "commodity")
     made_on = as_day(made_on, "made_on")
-    forecasts = all_forecasts()
+    forecasts = all_forecasts(commodity)
     newest = forecasts[-1]
     if made_on is None:
         found = newest
@@ -181,8 +183,8 @@ def get_forecast(made_on=None, commodity=COMMODITY):
         raise NoData(f"There is no forecast made on {long_day_text(made_on)}. "
                      f"The nearest one was made on {day_text(close)}.")
     return {"lookup": "get_forecast", **about(commodity, forecasts), "newest": found is newest,
-            "horizon_days": HORIZON, **summary(found), "due_on": due_day(found["made_on"]),
-            "range": price_range(found["made_on"])}
+            "horizon_days": HORIZON, **summary(found), "due_on": due_day(found["made_on"], commodity),
+            "range": price_range(found["made_on"], commodity)}
 
 
 def get_track_record(show="all", start=None, end=None, commodity=COMMODITY):
@@ -192,7 +194,7 @@ def get_track_record(show="all", start=None, end=None, commodity=COMMODITY):
     start, end = as_day(start, "start"), as_day(end, "end")
     if start and end and start > end:
         raise BadInput("start must not be after end")
-    forecasts = all_forecasts()
+    forecasts = all_forecasts(commodity)
     settled = [f for f in forecasts if f["actual"] is not None
                and (show == "all" or is_live(f) == (show == "live"))
                and (start is None or f["made_on"] >= start) and (end is None or f["made_on"] <= end)]
@@ -231,7 +233,7 @@ def find_forecasts(kind="biggest_miss", model="lgbm", limit=1, commodity=COMMODI
     one_of(model, MODELS, "model")
     if type(limit) is not int or not 1 <= limit <= 10:
         raise BadInput("limit must be a whole number from 1 to 10")
-    forecasts = all_forecasts()
+    forecasts = all_forecasts(commodity)
     if kind == "newest":
         found = forecasts[::-1]
     else:
@@ -259,7 +261,7 @@ def drifted_inputs(commodity, day):
 
 def retrain_state(commodity, wait):
     """The last retrain, how it ended, and how long an alarm still has to wait."""
-    last = db.last_retrain()
+    last, table = db.last_retrain(commodity), load(commodity).daily_table
     if last is None:
         return {"last_retrain_data_day": None, "days_since_retrain": None, "days_left_to_wait": 0, "last_retrain_result": None}
     result = None
@@ -273,8 +275,8 @@ def retrain_state(commodity, wait):
                       **{f"{ours}_average_miss_usd": None if r[theirs] is None else stats.cents(r[theirs])
                          for ours, theirs in [("new_model", "new_error_usd"), ("old_model", "old_error_usd"),
                                               ("no_change", "naive_error_usd")]}}
-    since = db.query("SELECT COUNT(*) AS n FROM gold_daily WHERE date > ?", [last])[0]["n"] \
-        if db.has_table("gold_daily") else sum(f["made_on"] > last for f in all_forecasts())
+    since = db.query(f"SELECT COUNT(*) AS n FROM {table} WHERE date > ?", [last])[0]["n"] \
+        if db.has_table(table) else sum(f["made_on"] > last for f in all_forecasts(commodity))
     return {"last_retrain_data_day": last, "days_since_retrain": since, "days_left_to_wait": max(0, wait - since),
             "last_retrain_result": result}
 
@@ -283,7 +285,7 @@ def get_monitoring(checked_on=None, commodity=COMMODITY):
     """Both checks of one day, what raised an alarm, and where retraining stands."""
     one_of(commodity, COMMODITIES, "commodity")
     checked_on = as_day(checked_on, "checked_on")
-    errors, drifts = db.error_checks(), db.drift_checks()
+    errors, drifts = db.error_checks(commodity), db.drift_checks(commodity)
     days = sorted(errors.keys() | drifts.keys())
     if not days:
         raise NoData("No daily check has been saved yet.")
@@ -305,9 +307,9 @@ def get_monitoring(checked_on=None, commodity=COMMODITY):
     if drift.get("drift_alarm"):
         alarms.append("drift")
     checked, drifted = drifted_inputs(commodity, day) if share is not None else (None, None)
-    held = db.range_results()
+    held = db.range_results(commodity)
     return {
-        "lookup": "get_monitoring", **about(commodity, all_forecasts()), "checked_on": day, "newest": day == days[-1],
+        "lookup": "get_monitoring", **about(commodity, all_forecasts(commodity)), "checked_on": day, "newest": day == days[-1],
         "lgbm_error_percent": None if lgbm is None else stats.cents(lgbm),
         "no_change_error_percent": None if naive is None else stats.cents(naive),
         "drift_percent": None if share is None else round(share * 100),
@@ -324,9 +326,10 @@ def get_price_history(start=None, end=None, commodity=COMMODITY):
     start, end = as_day(start, "start"), as_day(end, "end")
     if start and end and start > end:
         raise BadInput("start must not be after end")
-    if not db.has_table("gold_daily"):
+    table = load(commodity).daily_table
+    if not db.has_table(table):
         raise NoData("There are no saved prices yet.")
-    rows = db.query(f"SELECT CAST(date AS DATE) AS day, {db.price_column('gold_daily')} AS price FROM gold_daily ORDER BY date")
+    rows = db.query(f"SELECT CAST(date AS DATE) AS day, {db.price_column(table)} AS price FROM {table} ORDER BY date")
     if not rows:
         raise NoData("There are no saved prices yet.")
     first_day, last_day = rows[0]["day"], rows[-1]["day"]

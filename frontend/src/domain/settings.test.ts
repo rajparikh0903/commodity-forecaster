@@ -12,7 +12,7 @@ test("L13 the copied settings match common.py, settings.yaml and gold.yaml", () 
   const gold = parse(readFileSync(resolve(root, "configs/commodities/gold.yaml"), "utf8")) as Record<string, unknown>;
   const monitoring = yaml.monitoring ?? {}, ensemble = yaml.ensemble ?? {};
   expect(settings.HORIZON).toBe(Number(/^HORIZON = (\d+)/m.exec(common)?.[1]));
-  expect(settings.COMMODITY.id).toBe(/^COMMODITY = "(\w+)"/m.exec(common)?.[1]);
+  expect(settings.COMMODITY.id).toBe((yaml.active_commodities as unknown as string[])[0]);
   expect(settings.PRODUCTION_START).toBe(/^LIVE_SINCE = "([\d-]+)"/m.exec(common)?.[1]);
   expect(settings.ROLLING_WINDOW).toBe(monitoring.rolling_window_days);
   expect(settings.ERROR_LIMIT / 100).toBe(gold.retrain_threshold);

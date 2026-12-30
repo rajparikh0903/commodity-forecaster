@@ -3,7 +3,6 @@
 What differs between commodities is in commodities.py.
 """
 
-COMMODITY = "gold"
 HORIZON = 5                              # trading days ahead
 TARGET = f"target_{HORIZON}d"
 LIVE_SINCE = "2026-12-18"                # forecasts made before this day were filled in afterwards

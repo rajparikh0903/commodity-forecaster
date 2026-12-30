@@ -60,9 +60,31 @@ def make_checks(con):
         [SETTLED[-2][0], None, None, True], [SETTLED[-1][0], 1900.004, 2100.5, False], [NEWEST, 1950, 2050, None]])
 
 
-def make(path, checks=True):
+def add_silver(con):
+    """The new format: logs with a commodity column, and a silver with figures nobody could take for gold's."""
+    for (table,) in con.execute("SELECT table_name FROM duckdb_tables() WHERE table_name LIKE '%\\_log' ESCAPE '\\' "
+                                "OR table_name = 'forecast_range'").fetchall():
+        con.execute(f"CREATE TABLE new_format AS SELECT 'gold' AS commodity, * FROM {table} ORDER BY rowid")
+        con.execute(f"DROP TABLE {table}")
+        con.execute(f"ALTER TABLE new_format RENAME TO {table}")
+        numbers = [n for n, kind in con.execute("SELECT column_name, data_type FROM duckdb_columns() WHERE table_name = ?",
+                                                [table]).fetchall() if kind == "DOUBLE"]
+        days = [n for n, kind in con.execute("SELECT column_name, data_type FROM duckdb_columns() WHERE table_name = ?",
+                                             [table]).fetchall() if kind == "DATE"]
+        changes = ["'silver' AS commodity", *(f"{n} / 77 + 1 AS {n}" for n in numbers), *(f"{n} + 1 AS {n}" for n in days)]
+        con.execute(f"INSERT INTO {table} SELECT * REPLACE ({', '.join(changes)}) FROM {table}")
+    con.execute("CREATE TABLE silver_daily AS SELECT date, close / 77 AS close FROM gold_daily")
+    con.execute("""CREATE TABLE commodities (name VARCHAR, display_name VARCHAR, unit VARCHAR, currency VARCHAR,
+                   main_model VARCHAR, position INTEGER, trial BOOLEAN, active BOOLEAN)""")
+    con.execute("""INSERT INTO commodities VALUES ('silver', 'Silver', 'troy ounce', 'USD', 'naive', 1, true, true),
+                   ('gold', 'Gold', 'troy ounce', 'USD', 'lgbm', 0, false, true)""")
+
+
+def make(path, checks=True, silver=False):
     with duckdb.connect(str(path)) as con:
         make_forecasts(con)
         if checks:
             make_checks(con)
+        if silver:
+            add_silver(con)
     return str(path)

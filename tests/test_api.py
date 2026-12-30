@@ -27,7 +27,8 @@ def db(tmp_path, monkeypatch):
 
 def test_health(db):
     assert client.get("/health").json() == {
-        "status": "ok", "last_forecast": str(date.today()), "days_old": 0}
+        "status": "ok", "last_forecast": str(date.today()), "days_old": 0,
+        "commodities": {"gold": {"last_forecast": str(date.today()), "days_old": 0, "stale": False, "trial": False, "active": True}}}
 
 
 def test_forecast_returns_only_the_newest_day(db):
