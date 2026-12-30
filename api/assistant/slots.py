@@ -197,7 +197,8 @@ def find_forecasts(r):
 ALARM_TEXT = {"error_too_high": "LightGBM's error is above its limit", "worse_than_no_change": "LightGBM's error is larger than no change's",
               "drift": "too many inputs have drifted"}
 OUTCOME = {"promoted": "the new model took over", "rejected": "the new model did not take over, and the old model stayed in use",
-           "reset": "the new model took over, because the old one could not be tested fairly"}
+           "reset": "the new model took over, because the old one could not be tested fairly",
+           "first": "it was the first model"}
 
 
 def get_monitoring(r):
@@ -246,7 +247,7 @@ def get_monitoring(r):
             against = [f"{usd(result[k])} for {name}" for k, name in
                        [("old_model_average_miss_usd", "the old one"), ("no_change_average_miss_usd", "no change")] if result[k] is not None]
             slots["retrain_errors"] = f"the new model's average miss was {usd(result['new_model_average_miss_usd'])}, against {joined(against)}"
-            facts.append(("Result", {"promoted": "New model in use", "reset": "New model in use", "rejected": "Old model kept"}[result["outcome"]]))
+            facts.append(("Result", {"promoted": "New model in use", "reset": "New model in use", "first": "First model", "rejected": "Old model kept"}[result["outcome"]]))
     if r["ranges_scored"]:
         held, scored = r["ranges_held"], r["ranges_scored"]
         slots["range_result"] = f"the real price landed inside the range in {held} of {scored} cases, or {held / scored:.0%}"

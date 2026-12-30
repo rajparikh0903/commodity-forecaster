@@ -78,13 +78,13 @@ def test_each_kind_of_message_has_its_own_label(monkeypatch):
     calls = []
     def github(path, data=None):
         calls.append((path, data and data["labels"]))
-        return [{"title": "Model alarm"}] if "labels=alarm" in path else []
+        return [{"title": "Model alarm: Gold", "number": 1}] if "labels=alarm" in path else []
     monkeypatch.setattr(notify, "github", github)
     monkeypatch.setenv("GITHUB_ACTIONS", "true")
     monkeypatch.setenv("GITHUB_TOKEN", "test")
-    notify.send("Model alarm", "x", notify.LABEL)        # one is open already
+    notify.send("Model alarm: Gold", "x", notify.LABEL)        # one is open already
     notify.send("Assistant check", "x", weekly.LABEL)    # and does not hide this one
-    assert calls == [("issues?labels=alarm&state=open", None), ("issues?labels=assistant&state=open", None), ("issues", ["assistant"])]
+    assert calls == [("issues?labels=alarm&state=open&per_page=100", None), ("issues?labels=assistant&state=open&per_page=100", None), ("issues", ["assistant"])]
 
 
 def test_the_ai_models_are_the_approved_ones():

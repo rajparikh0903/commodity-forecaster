@@ -1,19 +1,32 @@
+"""Train a new model on the newest data. It takes over only if it beats the model in use and naive.
+
+    python training/challenger.py --commodity gold                 # monitoring/retrain_if_needed.py runs this
+    python training/challenger.py --commodity gold --if-missing    # daily run: only when there is no model yet
+"""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # project folder
 
 from commodities import arguments
 from common import DB_PATH, FEATURES, HORIZON, TARGET, TRACKING_URI
+from training.ensemble import champion_version
 import duckdb, mlflow, mlflow.lightgbm, lightgbm as lgb, yaml
 from mlflow import MlflowClient
 
-commodity = arguments("Train a new model, and let it take over if it is better.").parse_args().commodity
+parser = arguments(__doc__)
+parser.add_argument("--if-missing", action="store_true")
+args = parser.parse_args()
+commodity = args.commodity
 NAME, GAP = commodity.model_name, HORIZON
 
 with open("configs/settings.yaml") as f:
     WINDOW = yaml.safe_load(f)["registry"]["compare_window_days"]
 
 mlflow.set_tracking_uri(TRACKING_URI)
+champ = champion_version(NAME)          # None for a new commodity
+if args.if_missing and champ is not None:
+    print(f"{NAME} version {champ.version} is in use, no first model needed")
+    sys.exit()
 mlflow.set_experiment(NAME)
 client = MlflowClient()
 
@@ -39,8 +52,7 @@ challenger = lgb.LGBMRegressor(n_estimators=200, learning_rate=0.03,
 chall_mae = mae(challenger.predict(recent[FEATURES]))
 naive_mae = mae(0)
 
-champ = client.get_model_version_by_alias(NAME, "champion")
-champ_end = champ.tags.get("train_end")
+champ_end = champ.tags.get("train_end") if champ else None
 fair = champ_end is not None and champ_end <= train_end   # champion never saw the test days
 
 metrics = {"chall_mae": chall_mae, "naive_mae": naive_mae}
@@ -50,12 +62,12 @@ if fair:
     promote = chall_mae < metrics["champ_mae"] and chall_mae < naive_mae
     outcome = "promoted" if promote else "rejected"
 else:
-    promote = True                      # one-time reset, see the note below
-    outcome = "reset"
+    promote = True                      # there is no model yet, or it cannot be compared fairly
+    outcome = "reset" if champ else "first"
 
 with mlflow.start_run(run_name="challenger") as run:   # every attempt is logged
     mlflow.log_params({"train_end": train_end, "window": WINDOW,
-                       "champion_version": champ.version})
+                       "champion_version": champ.version if champ else None})
     mlflow.log_metrics(metrics)
     mlflow.set_tag("outcome", outcome)
     if promote:

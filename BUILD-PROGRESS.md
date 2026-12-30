@@ -20,7 +20,7 @@ Read this file first. It is updated in every commit so that work can continue fr
 
 ## Now
 
-Plan 3, stage 5: the daily run for several commodities.
+Plan 3: the last checks, the `daily.yml` commit and the draft pull request. Then `build/4-silver-switch-on`.
 
 ## Plan 1, dashboard: what was done
 
@@ -97,6 +97,7 @@ Faults the new tests found, now fixed: `monte_carlo.py` could not save its resul
 | 2. Config | `commodities.py` reads and checks `configs/commodities/*.yaml`. Every script needs `--commodity`; leaving it out is an error. The Docker image now also holds `commodities.py` and `configs/`, because the assistant needs the error limit. | Identical |
 | 3. API | `/commodities`, and `commodity=` on `/forecast`, `/history` and `/monitoring`. Reads old and new databases. An unknown name is a 404 with the valid names. The assistant gives the same answers with silver in the database. | Identical |
 | 4. Database | `predictions/create_log.py` brings all five log tables to the new format in one step, checks the row counts, and does nothing on a second run. `--undo` goes back. `scripts/try_migration.py state.zip` tries both on a copy. `backfill.py` and `fill_missing.py` are deleted, as the plan says. The dashboard and the assistant use `source` when the data has it. | Identical, also when the change comes after 5 days with the old code, and when it is undone again after 2 more days |
+| 5. Daily run | Each commodity runs on its own: one that fails does not stop the others, and if all fail nothing is saved. First model by itself, days from the last 10 that were missed filled in as `late`, big moves confirmed by the fund, one issue per commodity that closes when the alarm ends, old ensemble files deleted. `tests/test_daily_run.py` runs the real flow three times for gold and a made-up silver. The change to `daily.yml` is in the branch's last commit. | Identical |
 
 **The gold check:** the code from before plan 3 (commit `8a7e15e`) and the new code run 8 daily runs in a row on the same prices, in throwaway folders: first model, ensemble, forecasts, scoring, both checks, a retrain. Every row of every table is then compared exactly. It uses the **made-up prices from `tests/conftest.py`**, because Yahoo is blocked here.
 

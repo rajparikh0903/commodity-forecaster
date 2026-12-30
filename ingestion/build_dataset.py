@@ -17,6 +17,22 @@ def load_yf_close(path, name):
     return pd.to_numeric(df["Close"], errors="coerce").rename(name)
 
 
+def why_accept(day, move):
+    """Why a very big move is taken as real, or None. Both prices come from Yahoo, so this
+    catches a wrong price for one of them, not a fault at Yahoo itself."""
+    if day.date() in commodity.accepted_moves:
+        return "approved by hand"
+    if not Path(commodity.check_path).exists():
+        return None
+    fund = pd.read_csv(commodity.check_path, index_col=0, parse_dates=True)
+    if "Close" not in fund:
+        return None
+    fund_move = pd.to_numeric(fund["Close"], errors="coerce").dropna().pct_change().get(day)
+    if fund_move is not None and fund_move * move > 0 and abs(fund_move) >= abs(move) / 2:
+        return f"{commodity.check_ticker} moved {fund_move:+.1%}"
+    return None
+
+
 prices = load_yf_close(commodity.raw_path, "close")
 usdinr = load_yf_close(f"{RAW}/usdinr.csv", "usd_inr")
 macro = pd.read_csv(f"{RAW}/fred.csv", index_col=0, parse_dates=True)
@@ -51,9 +67,15 @@ if (df["close"] <= 0).any():
 if not df["usd_inr"].between(30, 120).all():
     problems.append("USD/INR outside 30-120")
 recent = df.tail(10)                                   # only the newest 10 days
-big_jumps = recent["close"].pct_change().abs() > commodity.max_daily_move
-if big_jumps.any():
-    problems.append(f"{commodity.name} moved >{commodity.max_daily_move:.0%} in a day on {recent.loc[big_jumps, 'date'].tolist()}")
+moves = recent["close"].pct_change()
+for row in recent.index[moves.abs() > commodity.max_daily_move]:
+    day, move = recent.loc[row, "date"], moves[row]
+    reason = why_accept(day, move)
+    if reason:
+        print(f"{commodity.name} moved {move:+.1%} on {day.date()}: accepted, {reason}")
+    else:
+        problems.append(f"{commodity.name} moved >{commodity.max_daily_move:.0%} in a day on {day.date()} ({move:+.1%}), and "
+                        f"{commodity.check_ticker} does not confirm it. If it is real, add the day to accepted_moves")
 if problems:
     raise ValueError("Data checks failed: " + "; ".join(problems))
 print("All data checks passed ✅")

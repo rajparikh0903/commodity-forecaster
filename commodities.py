@@ -45,6 +45,10 @@ class Commodity:
         return f"data/raw/{self.name}.csv"
 
     @property
+    def check_path(self):           # the fund's prices, only there after a very big move
+        return f"data/raw/{self.name}.check.csv"
+
+    @property
     def model_name(self):           # MLflow model and experiment name
         return f"{self.name}_{HORIZON}d"
 

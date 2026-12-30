@@ -14,7 +14,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 CODE = ["configs", "ingestion", "features", "training", "predictions",
-        "monitoring", "registry", "scripts", "evaluation"]
+        "monitoring", "registry", "scripts", "evaluation", "pipelines"]
 FOR_EVERY_COMMODITY = ["predictions/create_log.py", "scripts/state.py", "scripts/sync.py", "scripts/copy_old_results.py"]
 
 

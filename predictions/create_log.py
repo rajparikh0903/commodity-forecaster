@@ -79,7 +79,7 @@ OTHER = {
         run_id           VARCHAR PRIMARY KEY,  -- MLflow run, so copying a result twice adds nothing
         commodity        VARCHAR,
         data_day         DATE,     -- newest day in the data when the challenger was trained
-        outcome          VARCHAR,  -- 'promoted', 'rejected' or 'reset'
+        outcome          VARCHAR,  -- 'promoted', 'rejected', 'reset' or 'first'
         champion_version INTEGER,  -- in use afterwards
         new_error_usd    DOUBLE,   -- average miss on the comparison days: the challenger,
         old_error_usd    DOUBLE,   -- the old champion (empty when it could not be tested fairly)

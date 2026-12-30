@@ -76,7 +76,7 @@ def test_old_forecast_is_scored_with_the_price_5_days_later(project):
 
 @pytest.mark.parametrize("error, alarm", [(1, False), (100, True)])
 def test_error_alarm_follows_the_threshold(project, error, alarm):
-    project.run("predictions/create_log.py")
+    prepare(project)
     with duckdb.connect(project.db) as con:
         for model, size in [("lgbm", error), ("naive", error + 1)]:
             con.execute("INSERT INTO prediction_log (commodity, made_on, model, horizon, base_price, pred_price, actual_price, abs_error) VALUES "
