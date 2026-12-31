@@ -92,7 +92,7 @@ function Results({ monitoring }: { monitoring: MonitoringData }) {
           </>
         )}
         <RollingError checkedOn={check?.checkedOn ?? null} />
-        <Retraining lastRetrain={monitoring.lastRetrain} />
+        <Retraining lastRetrain={monitoring.lastRetrain} earlier={monitoring.earlierRetrain} />
         <RangeCheck range={monitoring.range} />
       </article>
     </main>
@@ -148,14 +148,14 @@ function RollingError({ checkedOn }: { checkedOn: string | null }) {
   );
 }
 
-function Retraining({ lastRetrain }: { lastRetrain: string | null }) {
+function Retraining({ lastRetrain, earlier }: { lastRetrain: string | null; earlier: string | null }) {
   const { data } = useForecastData();
   const since = lastRetrain === null ? 0 : sessionsBetween(lastRetrain, data.lastClose);
   const passed = Math.min(since, RETRAIN_WAIT);
   return (
     <section className="block">
       <h2>Retraining</h2>
-      <p className="note">{retrainSentence(lastRetrain, since, fullDate)}</p>
+      <p className="note">{retrainSentence(lastRetrain, since, fullDate, earlier)}</p>
       {lastRetrain !== null && (
         <Scale label="Trading days since the last retrain" headings={["Since", "Passed", "Left"]} domain={{ low: 0, high: RETRAIN_WAIT * 1.04 }}
           reference={{ value: RETRAIN_WAIT, label: `${RETRAIN_WAIT} days` }}

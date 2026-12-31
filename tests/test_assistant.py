@@ -3,6 +3,7 @@ import json
 import logging
 from datetime import date, timedelta
 
+import duckdb
 import pytest
 from fastapi.testclient import TestClient
 
@@ -92,6 +93,17 @@ def test_suggested_answers_say_the_right_thing(db):
     assert "2012 to 2026" in ask("Is LightGBM any good?").json()["answer"]           # recent and long run together
     assert "drift check raised an alarm" in ask("Is anything wrong today?").json()["answer"]
     assert "trading days" in ask("When will it retrain?").json()["answer"]
+
+
+def test_a_retrain_from_before_the_log_is_named(db):
+    with duckdb.connect(db) as con:
+        con.execute("DELETE FROM retrain_log")
+    got = ask("When was the model last retrained?").json()["answer"]
+    assert "last retrain used data up to" in got and "the old model stayed in use" in got
+    assert got.endswith("The next alarm can start a retrain straight away.") and "No retrain" not in got
+    with duckdb.connect(db) as con:
+        con.execute("DELETE FROM retrain_result")
+    assert ask("When was the model last retrained?").json()["answer"].startswith("No retrain has been recorded yet")
 
 
 def test_a_forecast_without_a_result(db):

@@ -113,6 +113,16 @@ def last_retrain(commodity):
     return query(f"SELECT MAX(data_day) AS day FROM {rows_of('retrain_log', commodity)}")[0]["day"]
 
 
+def earlier_retrain(commodity):
+    """Newest day in the data at a retrain from before retrain_log was kept, or None.
+
+    Only used while retrain_log is empty. The wait between retrains does not count from it.
+    """
+    if last_retrain(commodity) is not None or not has_table("retrain_result"):
+        return None
+    return query("SELECT MAX(data_day) AS day FROM retrain_result WHERE commodity = ?", [commodity])[0]["day"]
+
+
 def range_results(commodity):
     """How many price ranges have a result, and how many of them held."""
     if not has_table("forecast_range"):

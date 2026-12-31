@@ -148,5 +148,6 @@ def monitoring(commodity: str | None = None):
         "checks": [{"checked_on": day, **empty, **errors.get(day, {}), **drifts.get(day, {})}
                    for day in sorted(errors.keys() | drifts.keys())],
         "last_retrain": db.last_retrain(name),
+        "earlier_retrain": db.earlier_retrain(name),     # from before the wait was counted
         "range": db.range_results(name),
     }

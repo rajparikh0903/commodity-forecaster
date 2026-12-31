@@ -103,6 +103,7 @@ describe("monitoring", () => {
     expect(say.retrainSentence(null, 0, fullDate)).toContain("No retrain has been recorded yet");
     expect(say.retrainSentence("2026-12-18", 7, fullDate)).toBe("The last retrain used data up to 18 December 2026. 7 of the 20 waiting days have passed, so an alarm cannot start another yet.");
     expect(say.retrainSentence("2026-11-18", 20, fullDate)).toContain("The 20-day wait is over");
+    expect(say.retrainSentence(null, 0, fullDate, "2026-12-10")).toBe("The last retrain used data up to 10 December 2026. The next alarm can start another straight away.");
     expect(say.rangeSentence({ scored: 0, inside: 0 }, 80)).toContain("No price range has a result yet");
     expect(say.rangeSentence({ scored: 8, inside: 7 }, 80)).toContain("7 of 8 cases, or 87.5%. The aim is 80%.");
   });

@@ -76,7 +76,8 @@ describe("monitoring", () => {
   });
   test("M5 and M6 missing values stay empty", () => {
     const empty = monitoringFromApi({ checks: [{ checked_on: "2026-12-22" }], last_retrain: null }, TODAY);
-    expect(empty).toEqual({ checks: [{ checkedOn: "2026-12-22", lgbm: null, naive: null, errorAlarm: null, drift: null, driftAlarm: null }], lastRetrain: null, range: { scored: 0, inside: 0 } });
+    expect(empty).toEqual({ checks: [{ checkedOn: "2026-12-22", lgbm: null, naive: null, errorAlarm: null, drift: null, driftAlarm: null }], lastRetrain: null, earlierRetrain: null, range: { scored: 0, inside: 0 } });
+    expect(monitoringFromApi({ checks: [], earlier_retrain: "2026-12-10" }, TODAY).earlierRetrain).toBe("2026-12-10");
     expect(monitoringFromApi({ checks: [] }, TODAY).checks).toEqual([]);
   });
   test("impossible values are left out", () => {

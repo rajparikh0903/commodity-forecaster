@@ -263,9 +263,11 @@ def drifted_inputs(commodity, day):
 
 def retrain_state(commodity, wait):
     """The last retrain, how it ended, and how long an alarm still has to wait."""
-    last, table = db.last_retrain(commodity), load(commodity).daily_table
+    logged, table = db.last_retrain(commodity), load(commodity).daily_table
+    last = logged or db.earlier_retrain(commodity)
     if last is None:
-        return {"last_retrain_data_day": None, "days_since_retrain": None, "days_left_to_wait": 0, "last_retrain_result": None}
+        return {"last_retrain_data_day": None, "days_since_retrain": None, "days_left_to_wait": 0,
+                "retrain_wait_started": False, "last_retrain_result": None}
     result = None
     if db.has_table("retrain_result"):
         rows = db.query("""SELECT outcome, champion_version, new_error_usd, old_error_usd, naive_error_usd
@@ -279,8 +281,8 @@ def retrain_state(commodity, wait):
                                               ("no_change", "naive_error_usd")]}}
     since = db.query(f"SELECT COUNT(*) AS n FROM {table} WHERE date > ?", [last])[0]["n"] \
         if db.has_table(table) else sum(f["made_on"] > last for f in all_forecasts(commodity))
-    return {"last_retrain_data_day": last, "days_since_retrain": since, "days_left_to_wait": max(0, wait - since),
-            "last_retrain_result": result}
+    return {"last_retrain_data_day": last, "days_since_retrain": since, "days_left_to_wait": max(0, wait - since) if logged else 0,
+            "retrain_wait_started": logged is not None, "last_retrain_result": result}
 
 
 def get_monitoring(checked_on=None, commodity=COMMODITY):

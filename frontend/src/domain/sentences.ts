@@ -96,7 +96,8 @@ export function driftSentence(check: Check) {
   return check.driftAlarm ? `${share}. An alarm starts at ${DRIFT_LIMIT}%.` : `${share}, below the ${DRIFT_LIMIT}% limit.`;
 }
 
-export function retrainSentence(lastRetrain: string | null, sessionsSince: number, fullDate: (iso: string) => string) {
+export function retrainSentence(lastRetrain: string | null, sessionsSince: number, fullDate: (iso: string) => string, earlier: string | null = null) {
+  if (lastRetrain === null && earlier !== null) return `The last retrain used data up to ${fullDate(earlier)}. The next alarm can start another straight away.`;
   if (lastRetrain === null) return "No retrain has been recorded yet, so the next alarm can start one straight away.";
   const since = `The last retrain used data up to ${fullDate(lastRetrain)}.`;
   if (sessionsSince >= RETRAIN_WAIT) return `${since} The ${RETRAIN_WAIT}-day wait is over, so the next alarm can start another.`;
