@@ -76,6 +76,7 @@ addresses:                # every outside address in the code, with why it costs
 services:
   Yahoo Finance (yfinance): No key and no account. For personal, research and educational use.
   Hugging Face (huggingface_hub): 100 GB of private storage on a free account, https://huggingface.co/docs/hub/storage-limits
+  Vercel (frontend/vercel.json): Optional host for the dashboard. The free Hobby plan is for personal use and pauses at its limits, https://vercel.com/docs/plans/hobby
   Groq (groq): Free plan without a card. It refuses requests at the limit, https://console.groq.com/docs/rate-limits
 
 ai_models:                # only on Groq's free plan
