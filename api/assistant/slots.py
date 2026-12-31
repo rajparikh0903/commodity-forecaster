@@ -238,7 +238,8 @@ def get_monitoring(r):
     else:
         day, left = day_text(r["last_retrain_data_day"]), r["days_left_to_wait"]
         slots["last_retrain"] = f"the last retrain used data up to {day}"
-        slots["retrain_when"] = (f"no retrain can start for another {count(left, 'trading day')}" if left
+        slots["retrain_when"] = ("the next alarm can start a retrain straight away" if not r["retrain_wait_started"]
+                                 else f"no retrain can start for another {count(left, 'trading day')}" if left
                                  else "the wait is over, so an alarm can start a retrain")
         facts += [("Last retrain", day), ("Trading days left to wait", str(left))]
         result = r["last_retrain_result"]

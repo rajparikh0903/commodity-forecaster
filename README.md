@@ -259,6 +259,13 @@ To switch on the AI: create a key on a free Groq account **without a card**, tur
 - If the API gets another address than `https://commodity-forecaster-api.onrender.com`, set `VITE_API_BASE` to it on the dashboard and build again.
 - Both are free: 750 hours, 5 GB of traffic and 500 build minutes a month, shared. Keep **no payment card** on the account. With a card, extra traffic is charged; without one, the services pause until the next month.
 
+### The dashboard on Vercel instead
+
+`frontend/vercel.json` holds the settings, so the dashboard can also run on Vercel's free Hobby plan. That plan is for personal, non-commercial use, and pauses at its limits. The API stays on Render.
+
+1. On Vercel, import this repository and set **Root Directory** to `frontend`. Leave the other settings as they are. Do not use the top folder: Vercel would try to run `api/` as well.
+2. Put the address Vercel gives you in the API's `ALLOWED_ORIGINS` on Render, with `https://` and no `/` at the end. Separate two addresses with a comma. Until then the dashboard cannot load live data.
+
 ## Tests
 
 ```bash

@@ -160,6 +160,17 @@ def test_retraining(db):
                                           "old_model_average_miss_usd": 25.5, "no_change_average_miss_usd": 24}
 
 
+def test_a_retrain_from_before_the_log_does_not_start_the_wait(db):
+    with duckdb.connect(db) as con:
+        con.execute("DELETE FROM retrain_log")
+    got = lookups.get_monitoring()
+    assert (got["last_retrain_data_day"], got["last_retrain_result"]["outcome"]) == (made_up_db.LAST_RETRAIN, "rejected")
+    assert (got["retrain_wait_started"], got["days_left_to_wait"]) == (False, 0)
+    with duckdb.connect(db) as con:         # silver's result is not gold's
+        con.execute("DELETE FROM retrain_result WHERE commodity = 'gold'")
+    assert lookups.get_monitoring()["last_retrain_data_day"] is None
+
+
 def test_reasons_and_days_with_one_check(db):
     assert lookups.get_monitoring("2026-12-29")["alarms"] == ["error_too_high", "worse_than_no_change"]
     only_drift = lookups.get_monitoring("2026-12-30")

@@ -11,7 +11,8 @@ export interface Check {
 }
 export interface MonitoringData {
   checks: Check[];                 // one per day, oldest first
-  lastRetrain: string | null;
+  lastRetrain: string | null;      // starts the wait before the next one
+  earlierRetrain: string | null;   // from before the wait was counted, when there is no lastRetrain
   range: { scored: number; inside: number };
 }
 

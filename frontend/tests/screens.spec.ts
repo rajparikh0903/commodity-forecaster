@@ -188,6 +188,10 @@ test("M4 to M6 repeated days, missing values and missing tables", async ({ page 
   await expect(page.locator(".entry")).toHaveCount(1);
   for (const words of ["Nothing scored yet", "The drift check has no result for this day.", "No retrain has been recorded yet", "No price range has a result yet"]) await expect(main).toContainText(words);
   await expect(main).not.toContainText("NaN");
+  api.monitoring = json({ ...MONITORING, last_retrain: null, earlier_retrain: "2026-12-10" });
+  await page.reload();
+  await expect(main).toContainText("The last retrain used data up to 10 December 2026. The next alarm can start another straight away.");
+  await expect(main).not.toContainText("waiting days");
   api.monitoring = json({ checks: [], last_retrain: null, range: { scored: 0, inside: 0 } });
   await page.reload();
   await expect(page.locator(heading)).toHaveText("No checks yet");

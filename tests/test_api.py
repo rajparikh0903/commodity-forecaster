@@ -66,7 +66,7 @@ def test_missing_database_is_a_503(tmp_path, monkeypatch):
     assert client.get("/monitoring").status_code == 503
 
 
-EMPTY_MONITORING = {"checks": [], "last_retrain": None, "range": {"scored": 0, "inside": 0}}
+EMPTY_MONITORING = {"checks": [], "last_retrain": None, "earlier_retrain": None, "range": {"scored": 0, "inside": 0}}
 
 
 def test_monitoring_before_any_table_exists(db):
@@ -80,6 +80,19 @@ def test_monitoring_with_empty_tables(db):
         con.execute("CREATE TABLE retrain_log (data_day DATE)")
         con.execute("CREATE TABLE forecast_range (made_on DATE, model VARCHAR, inside BOOLEAN)")
     assert client.get("/monitoring").json() == EMPTY_MONITORING
+
+
+def test_an_earlier_retrain_is_shown_until_the_log_has_one(db):
+    with duckdb.connect(db) as con:
+        con.execute("CREATE TABLE retrain_log (data_day DATE)")
+        con.execute("CREATE TABLE retrain_result (run_id VARCHAR, commodity VARCHAR, data_day DATE)")
+        con.execute("INSERT INTO retrain_result VALUES ('a', 'gold', '2026-12-10'), ('b', 'gold', NULL), ('c', 'silver', '2026-12-20')")
+    body = client.get("/monitoring").json()
+    assert (body["last_retrain"], body["earlier_retrain"]) == (None, "2026-12-10")
+    with duckdb.connect(db) as con:
+        con.execute("INSERT INTO retrain_log VALUES ('2026-12-18')")
+    body = client.get("/monitoring").json()
+    assert (body["last_retrain"], body["earlier_retrain"]) == ("2026-12-18", None)
 
 
 def test_monitoring_returns_the_last_check_of_each_day(db):

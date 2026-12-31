@@ -22,6 +22,7 @@ export function monitoringFromApi(body: unknown, today = newYorkToday()): Monito
   return {
     checks: [...checks.values()].sort((a, b) => (a.checkedOn < b.checkedOn ? -1 : 1)),
     lastRetrain: isPastDay(body.last_retrain, today) ? body.last_retrain : null,
+    earlierRetrain: isPastDay(body.earlier_retrain, today) ? body.earlier_retrain : null,
     range: range.inside <= range.scored ? range : { scored: 0, inside: 0 }
   };
 }
